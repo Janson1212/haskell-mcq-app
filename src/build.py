@@ -93,7 +93,8 @@ def build():
         item["options"] = opts
         out.append(item)
     payload = encode(out)
-    version = hashlib.sha1((payload + open(os.path.join(HERE, "template.html")).read()).encode()).hexdigest()[:8]
+    version = hashlib.sha1((payload + open(os.path.join(HERE, "template.html")).read()
+                            + open(os.path.join(HERE, "sw.js")).read()).encode()).hexdigest()[:8]
     html = open(os.path.join(HERE, "template.html")).read()
     html = html.replace("__KEY__", KEY).replace("__BANK__", payload).replace("__VERSION__", version)
     os.makedirs(DIST, exist_ok=True)

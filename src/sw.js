@@ -17,6 +17,8 @@ self.addEventListener("activate", (e) => {
 });
 
 // Pages: network first (so updates arrive), cache when offline.
+// Only a good (200) page replaces the cached copy, so if the site ever goes
+// down or returns 404, the installed app keeps opening from its saved copy.
 // Everything else: cache first.
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -24,7 +26,12 @@ self.addEventListener("fetch", (e) => {
   if (req.mode === "navigate") {
     e.respondWith(
       fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("index.html", copy)); return res; })
+        .then((res) => {
+          if (!res.ok) return caches.match("index.html").then((hit) => hit || res);
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put("index.html", copy));
+          return res;
+        })
         .catch(() => caches.match("index.html"))
     );
     return;
