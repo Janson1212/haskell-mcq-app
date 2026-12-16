@@ -1,7 +1,13 @@
-# Handoff: adding another course to the MCQ app
+# Handoff: the Revision Quiz app
 
-Written 2026-12-16, for a new Claude session that will add MCQ questions from **another course** to this app.
-Read this whole file before touching anything. Everything below describes what exists and what has been verified.
+Written 2026-12-16. It was first written for the session that added a second course, and was updated after that course was added.
+Read this whole file before touching anything. It describes what exists and what has been verified.
+
+**Update, 2026-12-16: ECM2419 Database Theory and Design added.** The app is now **Revision Quiz**, with a course switch (Haskell / Databases) above the paper tabs.
+- Papers, topics, results headers and method text are all data-driven (`COURSES`, `HS_META`, `DB_META` in `src/build.py`). Nothing in the template names a paper any more.
+- The Databases banks live in `src/db/` and have their own format and checker (section 3b).
+- The two mocks use exam mode: answer all 20, Previous/Next, "Finish paper", then a mark out of 40 and a review of every question.
+- The storage key is unchanged, so Haskell progress carried over.
 
 ---
 
@@ -13,6 +19,8 @@ An offline, installable phone quiz (a PWA, i.e. a web page that installs as a ho
 |---|---|---|---|
 | **Ch 7 types** (COM2413 Functional Programming) | `src/bank.py` | 25 | `7.1` Polymorphism and inference, `7.2` Type classes and numerics |
 | **Basic functions** (COM2413 Haskell Prelude) | `src/basics.py` | 37 | `B.1` Lists and functions, `B.2` Numbers and classes |
+| **Weekly** (ECM2419 Databases) | `src/db/weekly_a.py`, `weekly_b.py` | 128 | `W1`–`W5`, `W7`–`W11` (two lectures a week; week 6 has none) |
+| **Mock 1** / **Mock 2** (ECM2419, 20 × 2 marks) | `src/db/mock.py` | 20 + 20 | `M1`, `M2` |
 
 **Live URL:** https://janson1212.github.io/haskell-mcq-site/
 
@@ -33,8 +41,14 @@ src/bank.py               Ch 7 bank (correct option FIRST; the app shuffles)
 src/basics.py             Basics bank (same format + ref + check)
 src/template.html         The whole app: HTML + CSS + JS in one file, with placeholders
 src/sw.js                 Service worker (offline cache)
-src/manifest.webmanifest  PWA manifest (name "COM2413 Ch 7 Types Quiz", short_name "Ch7 Quiz")
-src/build.py              Validates banks, GHC-verifies answers (--ghc), encodes, writes docs/
+src/manifest.webmanifest  PWA manifest (name and short_name "Revision Quiz")
+src/build.py              Validates all banks, machine-checks Databases answers, GHC-verifies Haskell (--ghc), encodes, writes docs/
+src/db/weekly_a.py        ECM2419 weeks 1-5 (D1-..D5-), also exports Q() and strip()
+src/db/weekly_b.py        ECM2419 weeks 7-11 (D7-..D11-)
+src/db/mock.py            MOCK1 (M1-01..20) and MOCK2 (M2-01..20)
+src/db/know.py            KNOW: the "knowledge you need" cards (title, body, slide refs, one opened URL)
+src/db/fixtures.py        Example tables: RA relations, SQL schemas (SHOP, HOTEL_SQL, ...)
+src/db/dbcheck.py         The checker: SQL on SQLite, RA evaluator, FDs/keys/normal forms, schedules, locking, recovery, BLP, parity
 docs/                     Built app (generated, never edit by hand), plus the icons
 tools/e2e-test.js         Playwright phone test (360x740) of the whole app
 tools/screenshots.js      Screenshots of a basics question and its feedback
@@ -78,6 +92,32 @@ Formatting rules learned the hard way:
 - Inside `prompt`, `explain`, `why`, `ref` and text options, backticks mark code. **Never nest backticks.** A quoted operator such as `` `elem` `` inside code breaks the renderer. Reword instead.
 - Mono options never wrap (from the original brief: "never wrap mid-type"). Long ones scroll inside their own box with an edge fade.
 
+### 3b. Databases question format (`src/db/`)
+
+```python
+Q(id="D7-02", topic="W7", name="IS NULL", tags=["sql-query"],
+  code=SHOP_CUSTOMERS,                   # optional, shown verbatim
+  prompt="Which query lists ...?",       # weekly multi-answer prompts MUST contain "Select all that apply"; mock prompts must NOT
+  options=[("`SELECT ...`", "why it is right"),   # 4 options, correct one(s) written first; EVERY option has a why
+           ("`SELECT ... = NULL`", "why it is wrong"), ...],
+  ans=[0],                               # indices of ALL correct options (several allowed; never all four)
+  explain="...", know=["sql-where"], src="L11 s16",   # card keys and slide refs
+  check=SQL(SHOP, [("Berglunds snabbkop",), ...]))    # optional machine check, run on every option
+```
+Text formatting rules:
+- Backticks mark code.
+- `_{x}` inside code becomes a subscript.
+- `**bold**` and `*italic*` work.
+- A literal asterisk in prose must be written `\\*` in the Python source (it shows as `1:*`). The build rejects a stray `*`.
+- `name` and `code` are shown as typed, so no escapes go there.
+
+Build steps:
+1. `validate_db()` checks the structure.
+2. `run_checks()` runs each check on every option. The accepted set must equal `ans`.
+3. `self_test()` breaks every checked question on purpose and must catch all of them.
+
+Questions with no `check` are listed in SOURCES.md as read-checked.
+
 ---
 
 ## 4. How the app works (`src/template.html`)
@@ -100,7 +140,14 @@ Formatting rules learned the hard way:
   - The cache name includes the build version, which is a hash of the payload, `template.html` and `sw.js`.
 - **Tone lines** (`TONE` in the template): one short line in the voice of "Lady Claude", a proud, dry-witted young lady scholar. Spoken only, never mocking, can be switched off. Wrong-answer lines are picked by tag; untagged families fall back to `_`.
 
-### Where the two papers are hard-coded (you must generalize these to add a course)
+### Where the two papers were hard-coded (historical: this was generalised when ECM2419 was added)
+
+To add a course now:
+1. Add a `COURSES` entry and a `*_META` dict in `build.py`.
+2. Write a packer like `pack_db()`, which sets each question's `kind` and the correct-option flags.
+3. Make sure ids are globally unique.
+
+The template renders the tabs, topics and stats from the payload.
 | Place | What is hard-coded |
 |---|---|
 | `build.py` `validate()` | allowed topics `("7.1", "7.2", "B.1", "B.2")`; `len(BANK) == 25`; basics needs `prompt`/`ref`/`check` when the id starts with `B` |
@@ -110,7 +157,7 @@ Formatting rules learned the hard way:
 | template JS `METHODS` | the collapsible "how to read it" steps per paper |
 | template JS `WEAK` | Ch 7 ids shown more often in Mixed |
 | template JS | `renderHome` loops `["ch7","basics"]`; `#p-…` click handlers; the version line counts `QS.ch7` and `QS.basics` |
-| `tools/e2e-test.js` | expects 62 distinct questions and clicks `#p-basics` / `#p-ch7` |
+| `tools/e2e-test.js` | (now decodes the payload and checks every question in every paper) |
 
 **Suggested design for the new course** (confirm with the user first):
 - Course first, then paper: a course picker (e.g. "COM2413 Haskell", "<new course>") above the existing paper tabs. Or simply three or more paper tabs if the user prefers. Two tabs fit at 360 px; three will need shorter labels or a dropdown.
@@ -162,7 +209,12 @@ OUT=/some/dir  node ../tools/screenshots.js
 node ../tools/offline-404-test.js /copy/of/docs
 ```
 
-What `e2e-test.js` checks, at 360x740 touch:
+What `e2e-test.js` checks, at 360x740 touch. It now covers all five papers:
+- It decodes the payload from `docs/index.html` and answers every Databases question right, wrong or partly right against the key.
+- It checks that "The knowledge you need" opens only on a wrong answer, with its slide refs and link.
+- It sits both mocks with a planned mix of answers and checks the mark out of 40, the review, Previous keeping your choice, and the best score on home.
+
+The original checks still run:
 - No horizontal page scroll, and no element sticking out past 360 px.
 - Every visible button at least 44 px (the brief asks for 48; mode and option buttons are 56 or more).
 - No answer hints in the DOM before tapping.
@@ -178,6 +230,7 @@ Update its question count and paper-tab selectors when you add a paper. Look at 
 ## 7. Deploying
 
 1. `cd src && python3 build.py --ghc`, then run the tests.
+   (Without GHC, `python3 build.py` still runs every Databases check.)
 2. Commit and push `haskell-mcq-app` (private).
 3. Copy `docs/*` into the root of the `haskell-mcq-site` clone, then commit and push. Pages redeploys in about a minute.
 4. The student opens the app once with signal to get the update (if it doesn't show, close and reopen).

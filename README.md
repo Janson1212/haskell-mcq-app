@@ -1,27 +1,61 @@
-# COM2413 Ch 7 Types Quiz
+# Revision Quiz
 
-A phone quiz for COM2413 Haskell, with two papers:
+A phone quiz for two courses. Switch between them at the top of the home screen.
+
+**COM2413 Functional Programming (Haskell)**
 - **Ch 7 types** (25 questions): inferring the most general type, and type classes.
 - **Basic functions** (37 questions): what `map`, `filter`, `head`, `zip`, `(.)`, `div`, `round` and friends do.
 
-Five options each, rounds of ten. Works offline and saves your progress on the phone.
+**ECM2419 Database Theory and Design**
+- **Weekly** (128 questions): practice by week, from 9 to 16 questions per week. Week 1 is lectures 1–2, and so on, two lectures a week. Week 6 has no lectures, so it is skipped and week 7 starts at lecture 11. You get instant feedback, and a wrong answer opens "The knowledge you need": the slides to reread, a short summary and a link to read more.
+- **Mock 1** and **Mock 2** (20 questions each): written in the 2027 Section A format, 20 MCQs × 2 marks = 40. Some questions have more than one correct answer, and the paper never says which ones. A partly right answer scores 0, as in the exam. You answer the whole paper, then get your mark and a review of every question.
+
+Rounds of up to ten (practice) or a full paper (mocks). Works offline and saves your progress on the phone.
 Where every fact comes from: [SOURCES.md](SOURCES.md).
 
 **App:** https://janson1212.github.io/haskell-mcq-site/ (served from the public repo `haskell-mcq-site`; this repo stays private)
 
 ## Put it on your home screen
 - **Android (Chrome):** open the link, then tap **Install app** (or the ⋮ menu, then **Add to Home screen**).
+- **Android (Samsung Internet):** tap the install icon in the address bar.
 - **iPhone (Safari):** open the link, then tap **Share**, then **Add to Home Screen**.
+
+The app used to be called "COM2413 Ch 7 Types Quiz". An icon installed before the rename can keep its old label. To get "Revision Quiz", remove the icon and install it again. Your progress is stored by the browser for this site, not in the icon. If the browser asks whether to delete the site's data too, say no.
 
 ## Layout
 - `docs/`: the built app. Don't edit it by hand. To publish, copy its contents into the root of `haskell-mcq-site` and push.
-- `src/bank.py`, `src/basics.py`: the two question banks. The correct option is listed first; the app shuffles the options.
+- `src/bank.py`, `src/basics.py`: the two Haskell banks.
+- `src/db/`: the ECM2419 banks.
+  - `weekly_a.py`: weeks 1–5.
+  - `weekly_b.py`: weeks 7–11.
+  - `mock.py`: both mocks.
+  - `know.py`: the knowledge cards.
+  - `fixtures.py`: the example tables.
+  - `dbcheck.py`: the answer checker.
+- In every bank the correct option is written first. The app shuffles the options.
 - `src/template.html`, `src/sw.js`, `src/manifest.webmanifest`: the app shell.
 
 ## Rebuild after editing questions
 ```
 cd src
-python3 build.py --ghc   # checks the bank, re-verifies every answer with GHC, writes ../docs
+python3 build.py         # checks both courses, re-verifies every checkable Databases answer, writes ../docs
+python3 build.py --ghc   # also re-verifies every Haskell answer with GHC 9.4.7
 ```
-`--ghc` checks every answer with GHC 9.4.7 (list-only `length`/`sum`, as in the course). For type questions it also confirms
-that no wrong option is equivalent to the right one. For the basics paper it evaluates each expression and compares the output.
+
+`--ghc` checks every Haskell answer with GHC 9.4.7, with list-only `length`/`sum` as in the course:
+- For type questions it also confirms that no wrong option is equivalent to the right one.
+- For the basics paper it evaluates each expression and compares the output.
+
+The Databases check runs on every build and needs only Python 3:
+- It runs each checkable question's check on **every** option. The accepted options must equal the answer key exactly.
+- It then breaks each checked question on purpose and makes sure the checker notices.
+- It also refuses a build with a malformed question. Examples: a stray `*` that would be eaten as formatting, a multi-answer weekly question that doesn't say "Select all that apply", or a mock question that does.
+
+## Test
+Serve `docs/` on port 8765 (`python3 -m http.server 8765 -d docs`), then run:
+```
+node tools/e2e-test.js                  # the whole app on a 360x740 phone: every question, both mocks, offline, storage
+node tools/screenshots.js               # screenshots of a Haskell basics question
+node tools/offline-404-test.js <copy of docs/>
+```
+These need Playwright (`npm i playwright` and `npx playwright install chromium`).
