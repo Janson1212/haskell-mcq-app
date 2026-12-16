@@ -1,0 +1,213 @@
+# Handoff: adding another course to the MCQ app
+
+Written 2026-12-16, for a new Claude session that will add MCQ questions from **another course** to this app.
+Read this whole file before touching anything. Everything below describes what exists and what has been verified.
+
+---
+
+## 1. What exists today
+
+An offline, installable phone quiz (a PWA, i.e. a web page that installs as a home-screen app), used by one student on an Android phone (Samsung Internet browser), installed as a home-screen icon.
+
+| Paper | Bank file | Questions | Topics |
+|---|---|---|---|
+| **Ch 7 types** (COM2413 Functional Programming) | `src/bank.py` | 25 | `7.1` Polymorphism and inference, `7.2` Type classes and numerics |
+| **Basic functions** (COM2413 Haskell Prelude) | `src/basics.py` | 37 | `B.1` Lists and functions, `B.2` Numbers and classes |
+
+**Live URL:** https://janson1212.github.io/haskell-mcq-site/
+
+### Two repos (keep it this way)
+| Repo | Visibility | Holds |
+|---|---|---|
+| `Janson1212/haskell-mcq-app` | **private** | Sources, answer keys, build script, tests, this file |
+| `Janson1212/haskell-mcq-site` | **public** (must stay public, or GitHub Pages on a free plan stops) | Only the built app: copy of `docs/`. Pages serves `main` / root. |
+
+The answer keys are plain text in the private repo only. In the built page, the bank is XOR+base64 encoded so answers are not readable in the page source. This is obfuscation, not security, and that is acceptable for self-study.
+
+---
+
+## 2. Repo layout (`haskell-mcq-app`)
+
+```
+src/bank.py               Ch 7 bank (correct option FIRST; the app shuffles)
+src/basics.py             Basics bank (same format + ref + check)
+src/template.html         The whole app: HTML + CSS + JS in one file, with placeholders
+src/sw.js                 Service worker (offline cache)
+src/manifest.webmanifest  PWA manifest (name "COM2413 Ch 7 Types Quiz", short_name "Ch7 Quiz")
+src/build.py              Validates banks, GHC-verifies answers (--ghc), encodes, writes docs/
+docs/                     Built app (generated, never edit by hand), plus the icons
+tools/e2e-test.js         Playwright phone test (360x740) of the whole app
+tools/screenshots.js      Screenshots of a basics question and its feedback
+tools/offline-404-test.js Checks the installed app survives the site returning 404
+tools/icons.js            Renders the app icons (PNG) from inline SVG
+SOURCES.md                Official sources for every fact in both papers
+README.md                 Install and rebuild instructions
+```
+
+Build: `cd src && python3 build.py --ghc` (needs GHC; `apt-get install -y ghc` works in the cloud container and gives GHC 9.4.7).
+`--ghc` runs `ghc_check()` (Ch 7) and `basics_check()` (basics). Without `--ghc`, the build only validates structure and builds.
+
+---
+
+## 3. Question data format
+
+Python dicts in a list. Build them from the course material exactly; never reword or reorder code (indentation can be meaningful).
+
+```python
+dict(id="B05",              # globally unique across ALL papers (progress storage is keyed by id)
+     name="head",           # short name, shown in results and "Copy results"
+     topic="B.1",           # one of the paper's two topic keys
+     tags=["list-basics"],  # error families; drive the end-screen breakdown and the tone lines
+     code="head [7, 8, 9]", # shown verbatim in a monospace box that scrolls sideways
+     prompt="What does this evaluate to?",   # optional for ch7 (defaults to "most general type of `name`")
+     kind="text",           # optional: options are prose with `inline code` (default: monospace, no wrapping)
+     options=[
+       ("7", None),         # correct option FIRST, why = None
+       ("[7]", "one-line why, shown only after answering"),
+       ... 5 options in total, exactly one correct, every wrong one has a why
+     ],
+     explain="2-4 lines shown after answering; `backticks` render as code",
+     ref="`head :: [a] -> a`: one-line reference card (signature gets its own line)",  # optional
+     note="small grey footnote",   # optional (used for the GHC Foldable note on Ch 7)
+     check=("eval", "head [7, 8, 9]"))   # how build.py verifies it (basics only)
+```
+
+`check` kinds (in `src/basics.py` header): `eval`, `eval` with an expected value, `type`, `crash`, `typeerror`, `ghci`. These are Haskell/GHC specific.
+
+Formatting rules learned the hard way:
+- Inside `prompt`, `explain`, `why`, `ref` and text options, backticks mark code. **Never nest backticks.** A quoted operator such as `` `elem` `` inside code breaks the renderer. Reword instead.
+- Mono options never wrap (from the original brief: "never wrap mid-type"). Long ones scroll inside their own box with an edge fade.
+
+---
+
+## 4. How the app works (`src/template.html`)
+
+- **Screens:** home (paper switch, stats, mode buttons), question, end, settings sheet.
+- **Modes:** Mixed (weighted: unseen, recently missed, and the `WEAK` set come first), Topic 1, Topic 2, Missed only.
+  - A question leaves the missed list after **2 correct in a row**.
+  - Rounds have 10 questions.
+- **After one tap:**
+  - The answer locks.
+  - Right and wrong are shown with ✓/✗ icons and labels, never colour alone.
+  - The feedback card shows the correct answer, "Working", the reference card, a why for every other option, and a collapsible method section.
+- **End screen:** score, missed list, breakdown by tag, "Retry the ones I missed", and "Copy results" (plain text for pasting into Claude).
+- **Storage:**
+  - `localStorage` key `com2413-ch7-quiz-v1`. If storage is blocked, the app runs from memory and shows a notice once.
+  - Progress lives in `S.q[id]`; settings in `S.settings` (`tone`, `timer`, `theme`, `paper`).
+- **Settings:** Lady Claude's remarks on/off (default on), 90-second timer (default off), theme Auto/Light/Dark, reset progress.
+- **Offline:**
+  - `sw.js` is network-first for the page and only caches a 200 response. This is a fixed bug: a 404 used to overwrite the offline copy.
+  - The cache name includes the build version, which is a hash of the payload, `template.html` and `sw.js`.
+- **Tone lines** (`TONE` in the template): one short line in the voice of "Lady Claude", a proud, dry-witted young lady scholar. Spoken only, never mocking, can be switched off. Wrong-answer lines are picked by tag; untagged families fall back to `_`.
+
+### Where the two papers are hard-coded (you must generalize these to add a course)
+| Place | What is hard-coded |
+|---|---|
+| `build.py` `validate()` | allowed topics `("7.1", "7.2", "B.1", "B.2")`; `len(BANK) == 25`; basics needs `prompt`/`ref`/`check` when the id starts with `B` |
+| `build.py` `build()` | `for pid, bank in (("ch7", BANK), ("basics", BASICS))` |
+| template HTML | two paper tabs `#p-ch7`, `#p-basics`; exactly two topic buttons `#m-t1`, `#m-t2` |
+| template JS `CFG` | per-paper kicker, title, blurb, 2 topics `[key, button title, button subtitle, chip label]`, results header, method title |
+| template JS `METHODS` | the collapsible "how to read it" steps per paper |
+| template JS `WEAK` | Ch 7 ids shown more often in Mixed |
+| template JS | `renderHome` loops `["ch7","basics"]`; `#p-…` click handlers; the version line counts `QS.ch7` and `QS.basics` |
+| `tools/e2e-test.js` | expects 62 distinct questions and clicks `#p-basics` / `#p-ch7` |
+
+**Suggested design for the new course** (confirm with the user first):
+- Course first, then paper: a course picker (e.g. "COM2413 Haskell", "<new course>") above the existing paper tabs. Or simply three or more paper tabs if the user prefers. Two tabs fit at 360 px; three will need shorter labels or a dropdown.
+- Topic buttons rendered from `CFG[paper].topics`, so any count works. Keep tap targets of 48 px or more.
+- Keep progress per paper. Prefix ids per course (e.g. `C2-…`) so ids never collide.
+- Do **not** change the `localStorage` key, or the student loses their current progress.
+- "Copy results" header per paper, in this format:
+  ```
+  <Course> <paper> quiz, YYYY-MM-DD
+  Score: 7/10
+  Missed:
+  - name (topic, tag1, tag2)
+  By tag:
+  - tag: right/total
+  ```
+- Consider renaming the manifest `name`/`short_name` to something course-neutral. An installed icon's label may not refresh on Samsung Internet, so tell the user.
+
+---
+
+## 5. The verification standard (the user insists on this)
+
+The user asked, twice, that **every question and answer be double-checked before adding**, and that **every piece of knowledge be linked to an online source**. What was done for the Haskell papers:
+
+1. **Machine check, where a machine can check:**
+   - GHC verifies every marked answer.
+   - For type questions, the marked type must be exactly as general as GHC's inferred type, and **no wrong option may also be correct**.
+   - The checker itself was tested by feeding it deliberately broken questions. It must reject them, or its green result means nothing.
+2. **Check the explanations too:** every side claim inside the wrong-answer whys ("that is `init`", "that is `scanl1 (+)`") was evaluated separately. All 34 passed.
+3. **Official sources:** each fact was cross-checked against the official docs for the exact version used, and the links (with anchors) were opened and confirmed before citing (`SOURCES.md`). This caught one overclaim (B36 said `sort` "compares with `<`") and it was reworded.
+4. **Reread everything** after it is finished.
+
+Things that went wrong earlier and were caught by checking:
+- Q02 had a misleading why.
+- Real GHC shows `Foldable` types for `length`/`sum`, so four Ch 7 questions got a note.
+- A layout bug let long types widen the whole page on a phone. Always check `innerWidth` stays 360, not just `scrollWidth <= innerWidth`.
+
+**For a new course:** find the equivalent machine check (run the code, a calculator, a SQL engine, a test suite, etc.). If none exists, verify against the course's own material and official references, link every fact in `SOURCES.md`, and say plainly which questions could only be checked by reading. Never invent sources. Only cite pages you actually opened. If the user's course notes are the source, ask for them.
+
+---
+
+## 6. Testing
+
+Playwright and Chromium are preinstalled in the cloud container (`require('playwright')`). Serve `docs/` locally, then run the tests:
+
+```
+cd docs && python3 -m http.server 8765 &     # stop it afterwards
+SHOTS=/some/dir node ../tools/e2e-test.js
+OUT=/some/dir  node ../tools/screenshots.js
+node ../tools/offline-404-test.js /copy/of/docs
+```
+
+What `e2e-test.js` checks, at 360x740 touch:
+- No horizontal page scroll, and no element sticking out past 360 px.
+- Every visible button at least 44 px (the brief asks for 48; mode and option buttons are 56 or more).
+- No answer hints in the DOM before tapping.
+- Options lock after one tap, there is exactly one correct mark, and 4 whys show.
+- Every question appears at least once.
+- Copy-results format, progress surviving a reload, Missed mode, the back button, settings and dark theme, the timer, the service worker plus loading offline, and storage-blocked mode not crashing.
+- No console errors.
+
+Update its question count and paper-tab selectors when you add a paper. Look at the screenshots yourself before calling the work done.
+
+---
+
+## 7. Deploying
+
+1. `cd src && python3 build.py --ghc`, then run the tests.
+2. Commit and push `haskell-mcq-app` (private).
+3. Copy `docs/*` into the root of the `haskell-mcq-site` clone, then commit and push. Pages redeploys in about a minute.
+4. The student opens the app once with signal to get the update (if it doesn't show, close and reopen).
+
+GitHub access in a cloud session:
+- Attach both repos with `add_repo` (access `push`). They are empty-history-safe and `main` is the branch.
+- The session **cannot** call the GitHub Pages API (the proxy blocks it), so the user toggles Pages settings by hand.
+- The proxy also signs API requests as the user, so an unauthenticated-looking check of repo visibility returned 200 for a **private** repo. Do not use that to decide visibility; ask the user.
+
+---
+
+## 8. About the student
+
+- Works on an **Android phone** in short sessions, often one-handed. Uses **Samsung Internet**: its circle-with-down-arrow button in the address bar is "install app".
+- Wants it reachable from one home-screen icon. They rejected the Claude-artifact route because of the extra taps.
+- Their Haskell weak spots (from the original brief): list nesting depth, curried vs tupled arguments, and brackets around function arguments.
+- They like seeing proof: screenshots, check results, and sources.
+- The original brief's "do not" list still applies:
+  - No timer pressure by default.
+  - No login or network requirement.
+  - Never show the answer before tapping.
+  - Never reword or reorder code.
+  - No stickers or images inside the app.
+
+---
+
+## 9. Suggested first steps for the new session
+
+1. Clone both repos and read `src/template.html`, `src/build.py` and one bank file.
+2. Get the new course's questions or material from the user. Agree on the course and paper names, topic split, ids prefix, tags, and how answers will be verified.
+3. Generalize the hard-coded spots in section 4 (data-driven papers and topics). Keep existing progress working.
+4. Add the bank with a verification path, write `SOURCES.md` entries, rebuild, and test at 360 px.
+5. Publish to both repos and tell the user exactly what was checked and how.
