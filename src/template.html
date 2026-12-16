@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ch 7 Types Quiz</title>
+<title>COM2413 Haskell Quiz</title>
 <meta name="description" content="COM2413 Chapter 7 practice: most general types and type classes.">
 <meta name="theme-color" content="#f6f2e8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15171c" media="(prefers-color-scheme: dark)">
@@ -48,7 +48,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.5 var(--sans)
   -webkit-tap-highlight-color:transparent;overflow-x:hidden;min-height:100vh;min-height:100dvh}
 button{font:inherit;color:inherit}
 code,.mono{font-family:var(--mono);font-size:.92em}
-p code,li code,.why code,.explain code,.prompt code,.opt-text code{background:var(--code-bg);color:var(--code-ink);
+p code,li code,.why code,.explain code,.prompt code,.opt-text code,.refcard code{background:var(--code-bg);color:var(--code-ink);
   padding:.06em .3em;border-radius:4px;white-space:pre;display:inline-block;max-width:100%;overflow-x:auto;
   vertical-align:bottom;line-height:1.35;scrollbar-width:none}
 .wrap,.screen,.opts>li,.whys>li{min-width:0}
@@ -100,6 +100,14 @@ h3.sec{font:600 13px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;
 .mode.primary .mt span,.mode.primary .chev{color:var(--accent-ink);opacity:.85}
 .topicrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .topicrow .mode{min-height:84px;flex-direction:column;align-items:flex-start;gap:4px}
+.papers{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--rule-2);padding:4px;border-radius:12px;margin:16px 0 0}
+.papers button{min-height:48px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:15px;color:var(--ink-2);cursor:pointer;padding:4px 6px;line-height:1.2}
+.papers button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.papers button small{display:block;font-weight:500;font-size:12px;color:var(--ink-3)}
+.refcard{font-size:15px;background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin:-4px 0 14px;line-height:1.5}
+.refcard code{background:var(--card)!important}
+.refcard .sig{font:14.5px/1.5 var(--mono);white-space:pre;overflow-x:auto;scrollbar-width:none;margin-bottom:2px}
+.refcard .sig.more{-webkit-mask-image:linear-gradient(90deg,#000 82%,rgba(0,0,0,.25));mask-image:linear-gradient(90deg,#000 82%,rgba(0,0,0,.25))}
 .notice{margin:14px 0 0;padding:12px 14px;border-radius:12px;border:1px dashed var(--rule);font-size:15px;color:var(--ink-2)}
 
 /* ---------- question ---------- */
@@ -230,16 +238,20 @@ textarea.fallback{width:100%;min-height:180px;font:14px/1.4 var(--mono);border-r
 <!-- ================= HOME ================= -->
 <section class="screen on" id="s-home" aria-labelledby="home-title">
   <header class="top"><div class="wrap">
-    <h1>Ch 7 Types Quiz<span class="sub">COM2413 · Functional Programming</span></h1>
+    <h1>Haskell Quiz<span class="sub">COM2413 · Functional Programming</span></h1>
     <button class="iconbtn" id="btn-settings" aria-label="Settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
   </div></header>
   <div class="wrap">
+    <div class="papers" role="tablist" aria-label="Choose a paper">
+      <button role="tab" id="p-ch7" aria-selected="true">Ch 7 types<small>most general type</small></button>
+      <button role="tab" id="p-basics" aria-selected="false">Basic functions<small>what each one does</small></button>
+    </div>
     <div class="hero">
-      <div class="kicker">Paper · Chapter 7</div>
+      <div class="kicker" id="home-kicker">Paper · Chapter 7</div>
       <h2 id="home-title">Most general types</h2>
-      <p>25 questions. Five options, one answer. Rounds of ten.</p>
+      <p id="home-blurb"></p>
     </div>
     <div class="stats" aria-label="Your progress">
       <div class="stat"><b id="st-mastered">0</b><span>mastered</span></div>
@@ -256,8 +268,8 @@ textarea.fallback{width:100%;min-height:180px;font:14px/1.4 var(--mono);border-r
         <span class="chev" aria-hidden="true">›</span>
       </button>
       <div class="topicrow">
-        <button class="mode" id="m-71"><span class="mt"><b>Topic 7.1</b><span>Polymorphism and inference</span></span></button>
-        <button class="mode" id="m-72"><span class="mt"><b>Topic 7.2</b><span>Type classes and numerics</span></span></button>
+        <button class="mode" id="m-t1"><span class="mt"><b id="m-t1-b"></b><span id="m-t1-s"></span></span></button>
+        <button class="mode" id="m-t2"><span class="mt"><b id="m-t2-b"></b><span id="m-t2-s"></span></span></button>
       </div>
       <button class="mode" id="m-missed">
         <span class="mi">✗</span>
@@ -354,12 +366,34 @@ function decode(){
   for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i)^kb[i%kb.length];
   return JSON.parse(new TextDecoder().decode(u));
 }
-var BANK=decode();                 // [{id,name,topic,tags,code,prompt,kind,note,explain,options:[{t,w,c}]}]
-var BY_ID={}; BANK.forEach(function(q){BY_ID[q.id]=q;});
+var DATA=decode();                 // {papers:[{id, questions:[{id,name,topic,tags,code,prompt,kind,note,ref,explain,options:[{t,w,c}]}]}]}
+var BY_ID={}, QS={};
+DATA.papers.forEach(function(p){ QS[p.id]=p.questions; p.questions.forEach(function(q){ q.paper=p.id; BY_ID[q.id]=q; }); });
+var PAPER="ch7", BANK=QS.ch7;
+var CFG={
+  ch7:{kicker:"Paper · Chapter 7", title:"Most general types",
+       blurb:function(n){return n+" questions on inferring types and type classes. Rounds of ten.";},
+       topics:[["7.1","Topic 7.1","Polymorphism and inference","7.1 · Inference"],["7.2","Topic 7.2","Type classes and numerics","7.2 · Type classes"]],
+       results:"COM2413 Ch 7 quiz", method:"How to read it"},
+  basics:{kicker:"Paper · Basics", title:"What each function does",
+       blurb:function(n){return n+" questions on the Prelude functions the Chapter 7 paper uses. Rounds of ten.";},
+       topics:[["B.1","Lists and functions","map, filter, head, zip, (.)","B.1 · Lists"],["B.2","Numbers and classes","sum, div, round, Eq, Ord","B.2 · Numbers"]],
+       results:"COM2413 Haskell basics quiz", method:"How to read a type signature"}
+};
+function topicCfg(q){ var t=CFG[q.paper].topics; return t[0][0]===q.topic?t[0]:t[1]; }
 var WEAK={"Q04":1,"Q05":1,"Q06":1,"Q19":1,"Q20":1,"Q22":1};
 var ROUND=10, TIME_LIMIT=90, VERSION="__VERSION__";
 
-var METHOD=[
+var METHODS={};
+METHODS.basics=[
+ "Everything before <code>=&gt;</code> is a promise about the types (a constraint), not an argument.",
+ "Each <code>-&gt;</code> separates one input from the next. The last type is what comes out.",
+ "Brackets like <code>(a -&gt; b)</code> mean one argument that is itself a function.",
+ "The same letter means the same type. Different letters may be different types, but don't have to be.",
+ "<code>[a]</code> is a list of <code>a</code>. <code>(a, b)</code> is a pair. <code>String</code> is <code>[Char]</code>.",
+ "Check yourself on a tiny example: <code>map (+1) [1, 2]</code> gives <code>[2,3]</code>, so <code>a</code> and <code>b</code> are both numbers."
+];
+var METHOD=METHODS.ch7=[
  "Anchor one variable (<code>x :: a</code>).",
  "Work outwards through generators: <code>x &lt;- ys</code> means <code>ys</code> is a <b>list of</b> <code>x</code>'s type.",
  "Note what each function takes in and gives out: in <code>A -&gt; B</code>, <code>A</code> goes in.",
@@ -378,6 +412,14 @@ var TONE={
     "over-specialized-type":["Too specific. Let the types stay free.","Second look. Read the head first.","Count the list brackets, slowly."],
     "wrong-typeclass-constraint":["The weakest class that covers the body. No more, no less.","Check which operator brings which class."],
     "concept-gap":["Read what sits before the arrow.","A constraint is a promise, not an argument."],
+    "higher-order":["Follow the function that goes in. What does it do to each element?","Read it slowly, right to left."],
+    "reading-signatures":["Brackets round the function argument. Always.","The last type is the result. Start there."],
+    "list-basics":["One element is not a list. Mind the brackets.","Front of the list, or the rest of it? Look again."],
+    "nesting":["Count the list brackets, slowly."],
+    "pairs":["A comma makes a pair. Look again."],
+    "comprehension":["Generators first, then the condition, then the head."],
+    "numbers":["Haskell never converts numbers on its own.","Whole numbers and fractions are separate worlds here."],
+    "comparison-classes":["Which class brings which operator? Second look."],
     "_":["Second look. Read the head first.","Not quite. Anchor one variable, then work outwards."]
   },
   timeout:["Time. We'll read it together instead."],
@@ -450,18 +492,19 @@ function orderDueFirst(ids){
 function buildRound(mode){
   var all=BANK.map(function(q){return q.id;});
   if(mode==="mixed") return orderDueFirst(weightedPick(all,ROUND));
-  if(mode==="7.1"||mode==="7.2") return shuffle(weightedPick(all.filter(function(id){return BY_ID[id].topic===mode;}),ROUND));
+  if(mode.indexOf("topic:")===0){ var t=mode.slice(6); return shuffle(weightedPick(all.filter(function(id){return BY_ID[id].topic===t;}),ROUND)); }
   if(mode==="missed"){ var p=pendingIds(); return orderDueFirst(p.length>ROUND?weightedPick(p,ROUND):p); }
   return [];
 }
-var MODE_LABEL={"mixed":"Mixed","7.1":"Topic 7.1","7.2":"Topic 7.2","missed":"Missed only","retry":"Retry missed"};
+var MODE_LABEL={"mixed":"Mixed","missed":"Missed only","retry":"Retry missed"};
+function modeLabel(m){ return m.indexOf("topic:")===0?("Topic "+m.slice(6)):(MODE_LABEL[m]||""); }
 
 /* ---------- round state ---------- */
 var R=null, timerId=null;
 function startRound(mode,ids){
   ids=ids||buildRound(mode);
   if(!ids.length){ return; }
-  R={mode:mode,ids:ids,i:0,answers:[],shown:null};
+  R={mode:mode,paper:BY_ID[ids[0]].paper,ids:ids,i:0,answers:[],shown:null};
   try{ history.pushState({s:"quiz"},""); }catch(e){}
   show("s-quiz"); renderQ();
 }
@@ -476,7 +519,7 @@ function renderQ(){
   $("q-no").textContent="Question "+(R.i+1);
   $("q-count").textContent=(R.i+1)+" / "+n;
   $("q-bar").style.width=(R.i/n*100)+"%";
-  $("q-topic").textContent=q.topic==="7.1"?"7.1 · Inference":"7.2 · Type classes";
+  $("q-topic").textContent=topicCfg(q)[3];
   $("q-code").textContent=q.code;
   $("q-prompt").innerHTML=q.prompt?md(q.prompt):"What is the most general type of <span style=\"white-space:nowrap\"><code>"+esc(q.name)+"</code>?</span>";
   var order=shuffle(q.options.map(function(_,k){return k;}));
@@ -499,7 +542,7 @@ function renderQ(){
   if(S.settings.timer) startTimer();
 }
 function markOverflow(){
-  document.querySelectorAll(".opt-text.type,pre.code,.answerline,.whys .ty").forEach(function(el){
+  document.querySelectorAll(".opt-text.type,pre.code,.answerline,.whys .ty,.refcard .sig").forEach(function(el){
     var upd=function(){ el.classList.toggle("more", el.scrollWidth-el.clientWidth-el.scrollLeft>2); };
     upd(); el.onscroll=upd;
   });
@@ -555,6 +598,10 @@ function answer(pos){
     '<div class="fbody">';
   if(!ok){ h+='<div class="lbl">Correct answer</div><div class="answerline'+(isText?" prose":"")+'">'+(isText?md(co.t):esc(co.t))+'</div>'; }
   h+='<div class="lbl">Working</div><p class="explain">'+md(q.explain)+'</p>';
+  if(q.ref){
+    var m=/^`([^`]*::[^`]*)`[:.]?\s*(.*)$/.exec(q.ref);
+    h+='<div class="refcard">'+(m?'<div class="sig">'+esc(m[1])+'</div>'+(m[2]?'<div>'+md(m[2])+'</div>':''):md(q.ref))+'</div>';
+  }
   if(q.note) h+='<p class="ghcnote">'+md(q.note)+'</p>';
   h+='<div class="lbl">Why not the others</div><ul class="whys">';
   order.forEach(function(k,p){
@@ -564,8 +611,8 @@ function answer(pos){
       '<span class="ty'+(isText?" prose":"")+'">'+(isText?md(o.t):esc(o.t))+'</span>'+
       '</div><div class="why">'+(picked?'<span class="pk">Your pick</span>':'')+md(o.w)+'</div></li>';
   });
-  h+='</ul><details class="method"><summary>How to read it</summary><ol>'+
-     METHOD.map(function(m){return "<li>"+m+"</li>";}).join("")+'</ol></details></div></div>';
+  h+='</ul><details class="method"><summary>'+CFG[q.paper].method+'</summary><ol>'+
+     METHODS[q.paper].map(function(m){return "<li>"+m+"</li>";}).join("")+'</ol></details></div></div>';
   $("q-fb").innerHTML=h; requestAnimationFrame(markOverflow);
   $("q-bar").style.width=((R.i+1)/R.ids.length*100)+"%";
   $("btn-next").textContent=R.i+1<R.ids.length?"Next question":"See results";
@@ -594,10 +641,10 @@ function endRound(){
   var tags={}, tagOrder=[];
   a.forEach(function(x){ BY_ID[x.id].tags.forEach(function(t){ if(!tags[t]){tags[t]={r:0,n:0};tagOrder.push(t);} tags[t].n++; if(x.ok) tags[t].r++; }); });
   var missed=a.filter(function(x){return !x.ok;}).map(function(x){return x.id;});
-  LAST={mode:R.mode,score:score,n:n,missed:missed,tags:tags,tagOrder:tagOrder,date:today()};
+  LAST={mode:R.mode,paper:R.paper,score:score,n:n,missed:missed,tags:tags,tagOrder:tagOrder,date:today()};
   R=null;
 
-  $("end-sub").textContent=MODE_LABEL[LAST.mode]||"";
+  $("end-sub").textContent=(LAST.paper==="basics"?"Basic functions · ":"Ch 7 types · ")+modeLabel(LAST.mode);
   $("end-score").innerHTML=score+"<small>/"+n+"</small>";
   var tone=""; if(S.settings.tone){ var f=score/n*10; for(var i=0;i<TONE.end.length;i++){ if(f>=TONE.end[i][0]){tone=TONE.end[i][1];break;} } }
   $("end-tone").textContent=tone;
@@ -618,7 +665,7 @@ function endRound(){
   say("Round complete. Score "+score+" out of "+n+".");
 }
 function resultsText(){
-  var L=LAST, out=["COM2413 Ch 7 quiz, "+L.date,"Score: "+L.score+"/"+L.n,"Missed:"];
+  var L=LAST, out=[CFG[L.paper].results+", "+L.date,"Score: "+L.score+"/"+L.n,"Missed:"];
   if(!L.missed.length) out.push("- none");
   L.missed.forEach(function(id){ var q=BY_ID[id]; out.push("- "+q.name+" ("+q.topic+", "+q.tags.join(", ")+")"); });
   out.push("By tag:");
@@ -641,7 +688,16 @@ function copyResults(){
 
 /* ---------- home ---------- */
 function goHome(){ R=null; stopTimer(); renderHome(); show("s-home"); }
+function setPaper(id){
+  if(!QS[id]) id="ch7";
+  PAPER=id; BANK=QS[id];
+  if(S.settings.paper!==id){ S.settings.paper=id; save(); }
+}
 function renderHome(){
+  var c=CFG[PAPER];
+  ["ch7","basics"].forEach(function(k){ $("p-"+k).setAttribute("aria-selected",String(k===PAPER)); });
+  $("home-kicker").textContent=c.kicker; $("home-title").textContent=c.title; $("home-blurb").textContent=c.blurb(BANK.length);
+  [1,2].forEach(function(i){ var t=c.topics[i-1]; $("m-t"+i+"-b").textContent=t[1]; $("m-t"+i+"-s").textContent=t[2]; });
   var mastered=BANK.filter(function(q){return isMastered(q.id);}).length;
   var pend=pendingIds().length;
   var seen=BANK.filter(function(q){return S.q[q.id]&&S.q[q.id].seen;}).length;
@@ -675,12 +731,14 @@ function closeSheet(){ $("sheet").hidden=true; $("btn-settings").focus(); }
 
 /* ---------- wire up ---------- */
 $("m-mixed").onclick=function(){startRound("mixed");};
-$("m-71").onclick=function(){startRound("7.1");};
-$("m-72").onclick=function(){startRound("7.2");};
+$("m-t1").onclick=function(){startRound("topic:"+CFG[PAPER].topics[0][0]);};
+$("m-t2").onclick=function(){startRound("topic:"+CFG[PAPER].topics[1][0]);};
+$("p-ch7").onclick=function(){ setPaper("ch7"); renderHome(); };
+$("p-basics").onclick=function(){ setPaper("basics"); renderHome(); };
 $("m-missed").onclick=function(){startRound("missed");};
 $("btn-next").onclick=next;
 $("btn-quit").onclick=function(){ if(R&&R.answers.length) endRound(); else goHome(); };
-$("btn-home").onclick=goHome;
+$("btn-home").onclick=function(){ if(LAST) setPaper(LAST.paper); goHome(); };
 $("btn-retry").onclick=function(){ if(LAST&&LAST.missed.length) startRound("retry",shuffle(LAST.missed)); };
 $("btn-copy").onclick=copyResults;
 $("btn-settings").onclick=openSheet;
@@ -700,9 +758,9 @@ document.addEventListener("keydown",function(e){
 window.addEventListener("popstate",function(){ if($("s-quiz").classList.contains("on")){ if(R&&R.answers.length) endRound(); else goHome(); } });
 window.addEventListener("resize",markOverflow);
 if(window.matchMedia){ try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme); }catch(e){} }
-$("ver").textContent="Version "+VERSION+" · "+BANK.length+" questions";
+$("ver").textContent="Version "+VERSION+" · "+QS.ch7.length+" + "+QS.basics.length+" questions";
 
-applyTheme(); renderHome();
+setPaper(S.settings.paper||"ch7"); applyTheme(); renderHome();
 if(memOnly) showMemNotice();
 
 /* ---------- offline ---------- */
