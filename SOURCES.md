@@ -564,3 +564,18 @@ A recall and calculation drill: the real exam is written (4 × 25 marks, no MCQs
 | SC4-40 markets | H20 |
 | SC4-41 SDL response | H20 |
 | SC4-42 deny-list | H17-18; Jan 2024 Q4 |
+
+# Flashcards (added 2026-12-19)
+
+One Cards deck per course: COM2413 132, ECM2419 139, ECM2414 79, ECM2426 53 (403 cards in `src/cards/`).
+No card brings in a new fact. Each one restates a single source the app already has, and is shown under that source's reference:
+- **Databases, Software Dev, Security:** one "knowledge you need" card. The card shows its slide or handout refs and its link, the same links listed above.
+- **Haskell:** one question from the Ch 7, Basic functions or Chapters paper (its answer, explanation, reference line and the checked side claims in its whys), or the Ch 7 paper's method steps. The card shows the question id and whether GHC checked it.
+
+How the cards were checked:
+1. **Word check, run on every build** (`src/cards/check.py`): every content word on a card, front and back, must appear in its source (any word form). Words that only phrase a question ("what", "which", "type"...) are allowed. Fact-carrying words ("not", "only", "all", "first", "same") are checked too. While the decks were written, the check caught words with no source behind them ("paid", "made", "might", "only", "same", "does not"), and those cards were reworded.
+2. **Self-test, run on every build:** a made-up fact is planted on every card, and the check must catch all 403.
+3. **Coverage:** every knowledge card of the three MCQ courses has at least one flashcard, and every topic has at least three.
+4. **Read by hand:** a word check cannot see a fact turned round using words the source also uses, so every card was read against its source. That reading caught one card ("a greedy thread keeps the resource"), which was reworded to the slide's meaning.
+
+The Security caveat above applies to the cards too: the hashing, signature and PKI cards follow the past papers, because the week-4 slides are missing.

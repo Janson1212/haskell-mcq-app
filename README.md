@@ -18,7 +18,9 @@ A phone quiz for four courses. Switch between them at the top of the home screen
 **ECM2426 Network and Computer Security**
 - **Topics** (99 questions): a recall and calculation drill by exam question (Q1, Q2, Q3, and Q4 in three parts). The real exam is written, with no multiple choice.
 
-Rounds of up to ten (practice) or a full paper (mocks). Works offline and saves your progress on the phone.
+**Cards** (every course, 403 flashcards: Haskell 132, Databases 139, Software Dev 79, Security 53): read the front, flip, then tap **Again** or **Got it**. Cards you miss go to the Again pile until you get them twice in a row. Each card is cut from material the app has already checked, and it shows its slide refs or the question it comes from.
+
+Rounds of up to ten (practice), twenty (cards) or a full paper (mocks). Works offline and saves your progress on the phone.
 Where every fact comes from: [SOURCES.md](SOURCES.md).
 
 **App:** https://janson1212.github.io/haskell-mcq-site/ (served from the public repo `haskell-mcq-site`; this repo stays private)
@@ -42,6 +44,7 @@ The app used to be called "COM2413 Ch 7 Types Quiz". An icon installed before th
   - `dbcheck.py`: the answer checker.
 - `src/sd/`: the ECM2414 banks (`weekly.py`, `mock.py`, `know.py`) and `javacheck.py` (Java checks).
 - `src/sec/`: the ECM2426 bank (`topics.py`, `know.py`).
+- `src/cards/`: the four flashcard decks (`hs.py`, `db.py`, `sd.py`, `sec.py`) and `check.py`, the word check that keeps each card inside its source.
 - In every bank the correct option is written first. The app shuffles the options.
 - `src/template.html`, `src/sw.js`, `src/manifest.webmanifest`: the app shell.
 

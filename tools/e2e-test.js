@@ -48,7 +48,7 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
   await p.screenshot({ path: SH + '01-home-haskell.png', fullPage: true }); await noHScroll('home'); await tapSizes('home');
 
   // ================= Part A: every Haskell paper (Ch 7, basics, chapters), every question
-  const HS = DATA.papers.filter(x => x.course === 'hs'); let firstShot = true, seen, rounds;
+  const HS = DATA.papers.filter(x => x.course === 'hs' && x.kind !== 'cards'); let firstShot = true, seen, rounds;
   for (const hp of HS) {
     await p.click('#c-hs'); await p.click('#p-' + hp.id); await p.waitForTimeout(150);
     ok(await p.locator('#m-topics .mode').count() === hp.topics.length, `${hp.id}: ${hp.topics.length} topic buttons`);
@@ -224,6 +224,73 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
   await p.click('#m-exam'); await p.locator('.opt').first().click(); await p.click('#btn-quit');
   ok(await p.locator('#s-home.on').count() === 1, 'leave exam');
 
+  // ================= Part E: every flashcard of every course's deck: hidden back, flip, self-grade, score, Again pile
+  const cardText = (c, s) => c === 'hs' ? s.replace(/`/g, '') : plain(s);   // what the page shows as text
+  for (const cid of ['hs', 'db', 'sd', 'sec']) {
+    const deck = DATA.papers.find(x => x.course === cid && x.kind === 'cards');
+    ok(!!deck, cid + ': has a Cards deck'); if (!deck) continue;
+    await p.click('#c-' + cid); await p.click('#p-' + deck.id); await p.waitForTimeout(150);
+    ok(await p.locator(`#p-${deck.id}[aria-selected=true]`).count() === 1, `${deck.id} tab selected`);
+    ok(await p.locator('#m-topics .mode').count() === deck.topics.length, `${deck.id}: ${deck.topics.length} topic buttons`);
+    ok(await p.locator('#m-mixed:visible').count() === 1 && await p.locator('#m-exam:visible').count() === 0, deck.id + ' home buttons');
+    await p.screenshot({ path: SH + `14-cards-home-${cid}.png`, fullPage: true }); await noHScroll(deck.id + ' home'); await tapSizes(deck.id + ' home');
+    const byFront = new Map(deck.questions.map(c => [norm(cardText(cid, c.front)), c]));
+    ok(byFront.size === deck.questions.length, `${deck.id}: two cards share a front`);
+    const model = {}; seen = new Set(); rounds = 0; let shot = false;
+    while (seen.size < deck.questions.length && rounds < 80) {
+      rounds++;
+      const t = rounds % (deck.topics.length + 1);
+      if (t === 0) await p.click('#m-mixed'); else await p.locator('#m-topics .mode').nth(t - 1).click();
+      let got = 0, n = 0;
+      for (let i = 0; i < 25; i++) {
+        if (!(await p.locator('#s-quiz.on').count())) break;
+        const pre = await p.evaluate(() => ({ front: (document.getElementById('fc-front') || {}).textContent || '', back: !!document.getElementById('fc-back'),
+          opts: document.querySelectorAll('.opt').length, next: document.getElementById('btn-next').textContent,
+          prevHidden: document.getElementById('btn-prev').hidden, dock: !document.getElementById('q-dock').hidden,
+          timer: !document.getElementById('q-timer').hidden, fb: document.getElementById('q-fb').innerHTML.length }));
+        const c = byFront.get(norm(pre.front));
+        ok(!!c, `${deck.id}: card front on screen is not in the deck: ${pre.front.slice(0, 60)}`); if (!c) { await p.click('#btn-quit'); break; }
+        ok(!pre.back && pre.opts === 0 && pre.fb === 0 && pre.dock && pre.next === 'Show answer' && pre.prevHidden && !pre.timer,
+          `${c.id}: before flipping ${JSON.stringify(pre)}`);
+        seen.add(c.id); n++;
+        if (i === 0) { await noHScroll('card ' + c.id); await tapSizes('card ' + c.id); }
+        if (!shot) await p.screenshot({ path: SH + `15-card-front-${cid}.png` });
+        if (n % 2) await p.click('#btn-next'); else await p.click('#fc-front');   // flip by the button or by tapping the card
+        const post = await p.evaluate(() => ({ back: (document.getElementById('fc-back') || {}).textContent || '',
+          src: (document.querySelector('#q-card .fc-src') || {}).textContent || '', links: [...document.querySelectorAll('#q-card a')].map(a => a.href),
+          next: document.getElementById('btn-next').textContent, prev: document.getElementById('btn-prev').textContent,
+          prevHidden: document.getElementById('btn-prev').hidden }));
+        ok(norm(post.back) === norm(cardText(cid, c.back)), `${c.id}: back on screen differs from the deck: ${post.back.slice(0, 80)}`);
+        ok(post.src.includes(c.src) && post.links.length === (c.url ? 1 : 0) && post.links.every(u => u === c.url), `${c.id}: source line ${JSON.stringify(post)}`);
+        ok(post.next === 'Got it' && post.prev === 'Again' && !post.prevHidden, `${c.id}: grade buttons ${JSON.stringify(post)}`);
+        if (i === 0) { await noHScroll('card back ' + c.id); await tapSizes('card back ' + c.id); }
+        if (!shot) { await p.screenshot({ path: SH + `16-card-back-${cid}.png`, fullPage: true }); shot = true; }
+        const knew = Math.random() < 0.6, r = model[c.id] || (model[c.id] = { run: 0, pending: false });
+        if (knew) { got++; r.run++; if (r.pending && r.run >= 2) r.pending = false; } else { r.run = 0; r.pending = true; }
+        await p.click(knew ? '#btn-next' : '#btn-prev');
+      }
+      if (await p.locator('#s-end.on').count()) {
+        ok(await p.textContent('#end-score') === `${got}/${n}`, `${deck.id}: end score ${await p.textContent('#end-score')}, expected ${got}/${n}`);
+        if (rounds === 1) {
+          await p.screenshot({ path: SH + `17-cards-end-${cid}.png`, fullPage: true }); await noHScroll(deck.id + ' end');
+          await p.click('#btn-copy'); await p.waitForTimeout(300);
+          const clip = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); if (cid === 'db') console.log('--- clipboard (cards) ---\n' + clip + '\n---');
+          ok(new RegExp('^' + deck.results + `, \\d{4}-\\d\\d-\\d\\d\\nScore: ${got}/${n}\\nMissed:\\n`).test(clip), deck.id + ' copy format');
+        }
+        await p.click('#btn-home');
+      }
+    }
+    console.log(`${deck.id}: distinct cards seen: ${seen.size} of ${deck.questions.length} in ${rounds} rounds`);
+    ok(seen.size === deck.questions.length, `not all ${deck.id} cards shown: ${seen.size}`);
+    const again = Object.values(model).filter(r => r.pending).length;
+    ok(await p.textContent('#st-review') === String(again), `${deck.id}: Again pile on home ${await p.textContent('#st-review')}, expected ${again}`);
+    if (again) {   // the Again pile studies only cards still in it
+      await p.click('#m-missed'); const f = await p.textContent('#fc-front'); const c = byFront.get(norm(f));
+      ok(!!c && model[c.id] && model[c.id].pending, `${deck.id}: Again-pile round showed a card not in the pile`);
+      await p.click('#btn-quit'); if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
+    }
+  }
+
   // ================= Part D: persistence, storage key, settings, dark, timer, offline
   await p.click('#c-hs'); await p.click('#p-ch7');
   const before = await p.textContent('#st-review'); await p.reload(); await p.waitForTimeout(400);
@@ -238,6 +305,10 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
   await p.locator('#m-topics .mode').nth(1).click(); await p.waitForTimeout(1200);
   ok(await p.locator('#q-timer:visible').count() === 1, 'timer visible');
   await p.locator('.opt').nth(0).click(); await p.click('#btn-quit'); if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
+  await p.click('#c-sec'); await p.click('#p-secf'); await p.click('#m-mixed'); await p.waitForTimeout(1200);   // cards never run the timer
+  ok(await p.locator('#q-timer:visible').count() === 0 && await p.locator('#fc-front').count() === 1, 'no timer on flashcards');
+  await p.click('#btn-next'); await p.screenshot({ path: SH + '18-card-dark.png', fullPage: true });
+  await p.click('#btn-quit'); if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
   await p.click('#c-db'); await p.click('#p-dbw'); await p.click('#m-mixed'); await p.waitForTimeout(300);
   await p.locator('.opt').nth(0).click(); if (await p.locator('#btn-next:has-text("Check answer")').count()) await p.click('#btn-next');
   await p.screenshot({ path: SH + '13-db-feedback-dark.png', fullPage: true });

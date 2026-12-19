@@ -1,0 +1,73 @@
+"""Checks for the flashcard decks.
+
+Every card restates one source the app already has and has already checked:
+  - a "knowledge you need" card (Databases, Software Dev, Security): slide refs + an opened link
+  - a Haskell question (GHC-checked or read-checked), or a paper's method steps
+A card may not bring in a new fact. The machine check for that: every content word on the
+card (front and back) must appear in its source. Words that only phrase a question
+("what", "called", "which"...) are allowed. A card that fails lists the words to look at.
+Words that carry facts ("not", "only", "all", "first", "same", "more") are checked too.
+This is a word check, not a meaning check: it cannot see a fact turned round with words
+the source also uses, so every card is also read against its source by hand.
+
+C(...) makes one card. ids are stable: F-<source>-<n>, n counting cards from that source in
+file order, so progress stays attached to the card.
+"""
+import re
+
+STOP = set("""
+a an the and or of to in on at by for with from as is are be been was were it its this that these those
+but if then than so such can may will would should could do does did done has have had
+into onto over under about also each any one
+what which who whom whose when where why how name named called term mean means meaning give gives given
+example examples e g i.e eg ie say says said yes use used uses using way ways kind kinds
+thing things something part parts here there they them their you your we our
+difference differences between versus vs compare compared other another
+main key idea ideas happen happens happened case cases
+describe describes described define defines defined definition fact facts show shows shown
+stands stand type types complete
+""".split())
+
+
+def words(s):
+    s = s.replace("\\*", " ").replace("**", " ").replace("_{", " ").lower()
+    return re.findall(r"[a-z0-9]+", s)
+
+
+SUFFIXES = ("ings", "ing", "ies", "ied", "es", "ed", "ly", "s", "d")
+
+
+def variants(w):
+    """The word and its plausible stems: guarantee / guarantees / guaranteed all share 'guarante'."""
+    out = {w}
+    for suf in SUFFIXES:
+        if len(w) > len(suf) + 2 and w.endswith(suf):
+            out.add(w[: -len(suf)])
+    if len(w) > 4 and w.endswith("ies"):
+        out.add(w[:-3] + "y")                                     # boundaries / boundary
+    out |= {v[:-1] for v in out if len(v) > 4 and v.endswith("e")}
+    return out
+
+
+def content(s):
+    return {w for w in words(s) if len(w) >= 3 and w not in STOP and not w.isdigit()}
+
+
+def unsupported(card, source_text):
+    """Content words on the card that its source does not contain (in any of their forms)."""
+    have = set().union(*(variants(w) for w in words(source_text)))
+    need = content(card["front"] + " " + card["back"])
+    return sorted(w for w in need if not (variants(w) & have))
+
+
+def C(topic, src, front, back):
+    return dict(topic=topic, src=src, front=front, back=back)
+
+
+def number(cards):
+    """Give each card its stable id: F-<src>-<n>."""
+    seen = {}
+    for c in cards:
+        n = seen[c["src"]] = seen.get(c["src"], 0) + 1
+        c["id"] = f"F-{c['src']}-{n}"
+    return cards

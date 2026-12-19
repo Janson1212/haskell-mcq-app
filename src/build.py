@@ -23,6 +23,11 @@ from sd.mock import SD_MOCK1, SD_MOCK2  # noqa: E402
 from sd.know import SD_KNOW  # noqa: E402
 from sec.topics import SEC_BANK  # noqa: E402
 from sec.know import SEC_KNOW  # noqa: E402
+from cards.check import unsupported, number  # noqa: E402
+from cards.hs import HS_CARDS  # noqa: E402
+from cards.db import DB_CARDS  # noqa: E402
+from cards.sd import SD_CARDS  # noqa: E402
+from cards.sec import SEC_CARDS  # noqa: E402
 
 JAVA = "--java" in sys.argv  # run the ECM2414 Java checks (needs javac and java on PATH)
 
@@ -178,6 +183,109 @@ SEC_META = {
 for m in SEC_META.values():
     m.update(explainLabel="Explanation", tagsLabel="By topic", method="", steps=[], weak=[])
 SEC_PAPERS = (("sect", SEC_BANK),)
+
+# ------------------------------------------------------------------ flashcard decks (one per course)
+HS_CARD_TOPICS = CH_TOPICS[:6] + [["C7", "Ch 7", "Types and classes", "Ch 7 · Types"]] + CH_TOPICS[6:] + \
+                 [["PB", "Prelude", "Basic functions", "Prelude"]]
+CARD_BLURB = ("{n} flashcards, each cut from material the app has already checked{how}. "
+              "Read the front, say the answer in your head, flip, then be honest.")
+CARD_META = {
+    "hsf": dict(course="hs", topics=HS_CARD_TOPICS, results="COM2413 flashcards", kicker="COM2413 · Flashcards",
+                how=" (GHC-checked questions and their reference cards)"),
+    "dbf": dict(course="db", topics=WEEKS, results="ECM2419 flashcards", kicker="ECM2419 · Flashcards",
+                how=" (the knowledge cards, with slide refs)"),
+    "sdf": dict(course="sd", topics=SD_WEEKS, results="ECM2414 flashcards", kicker="ECM2414 · Flashcards",
+                how=" (the knowledge cards, with slide refs)"),
+    "secf": dict(course="sec", topics=SEC_META["sect"]["topics"], results="ECM2426 flashcards", kicker="ECM2426 · Flashcards",
+                 how=" (the knowledge cards, with handout refs)"),
+}
+for m in CARD_META.values():
+    m.update(kind="cards", tab="Cards", tabsub="flip and recall", title="Flashcards", round=20,
+             blurb=CARD_BLURB.replace("{how}", m.pop("how")), endsub="Cards", explainLabel="", tagsLabel="By topic",
+             method="", steps=[], weak=[])
+CARD_DECKS = (("hsf", number(HS_CARDS)), ("dbf", number(DB_CARDS)), ("sdf", number(SD_CARDS)), ("secf", number(SEC_CARDS)))
+COURSE_KNOW = {"db": KNOW, "sd": SD_KNOW, "sec": SEC_KNOW}
+HS_BY_ID = {q["id"]: q for q in BANK + BASICS + CHAPTERS}
+HS_STEPS = {"steps-" + k: m for k, m in HS_META.items()}
+HS_PAPER_OF = {**{q["id"]: "Ch 7 paper" for q in BANK}, **{q["id"]: "Basic functions paper" for q in BASICS},
+               **{q["id"]: "Chapters paper" for q in CHAPTERS}}
+
+
+def card_source(course, src):
+    """(source text the card must stay inside, label shown under the card, link or "")."""
+    if course != "hs":
+        k = COURSE_KNOW[course][src]
+        return k["title"] + " " + k["body"], ("Slides: " if course != "sec" else "Handout: ") + k["src"], k["url"]
+    if src in HS_STEPS:
+        m = HS_STEPS[src]
+        return re.sub(r"<[^>]+>", " ", " ".join(m["steps"])).replace("&gt;", ">").replace("&lt;", "<"), \
+            m["tab"] + " paper · " + m["method"], ""
+    q = HS_BY_ID[src]
+    right = q["options"][0][0]
+    text = " ".join([q.get("prompt", ""), q.get("code", ""), right, q["explain"], q.get("ref", ""), q.get("note", ""),
+                     q["name"]] + [w for _, w in q["options"][1:]])
+    checked = bool(q.get("check")) or src in {x["id"] for x in BANK}
+    return text, f"{HS_PAPER_OF[src]}, question {src}" + (" · checked with GHC" if checked else " · from the slides"), ""
+
+
+def validate_cards(ids):
+    """Structure, coverage and the no-new-facts word check. Returns {deck: {topic: count}}."""
+    counts, problems = {}, []
+    for pid, deck in CARD_DECKS:
+        m = CARD_META[pid]
+        course, topics = m["course"], {t[0] for t in m["topics"]}
+        counts[pid] = {}
+        fronts = set()
+        for c in deck:
+            i = c["id"]
+            assert i not in ids, f"duplicate id {i}"
+            ids.add(i)
+            assert c["topic"] in topics, (i, c["topic"])
+            counts[pid][c["topic"]] = counts[pid].get(c["topic"], 0) + 1
+            if course == "hs":
+                assert c["src"] in HS_BY_ID or c["src"] in HS_STEPS, f"{i}: unknown source {c['src']}"
+            else:
+                assert c["src"] in COURSE_KNOW[course], f"{i}: unknown knowledge card {c['src']}"
+            assert c["front"].strip() and c["back"].strip(), i
+            assert len(c["front"]) <= 170 and len(c["back"]) <= 300, f"{i}: too long for a flashcard ({len(c['front'])}/{len(c['back'])})"
+            assert c["front"] not in fronts, f"{i}: duplicate front in {pid}"
+            fronts.add(c["front"])
+            for s in (c["front"], c["back"]):
+                assert s.count("`") % 2 == 0 and "``" not in s, f"{i}: unbalanced or nested backticks"
+                if course != "hs":
+                    assert not stray_star(s), f"{i}: unescaped * outside code in {s[:60]!r}"
+            miss = unsupported(c, card_source(course, c["src"])[0])
+            if miss:
+                problems.append(f"{i} [{c['src']}] {c['front'][:50]!r}: not in its source: {', '.join(miss)}")
+        assert all(counts[pid].get(t[0], 0) >= 3 for t in m["topics"]), f"{pid}: a topic has fewer than 3 cards: {counts[pid]}"
+        if course != "hs":
+            unused = set(COURSE_KNOW[course]) - {c["src"] for c in deck}
+            assert not unused, f"{pid}: knowledge cards with no flashcard: {sorted(unused)}"
+    if problems:
+        sys.exit("Flashcard word check FAILED (a card says something its source does not):\n  " + "\n  ".join(problems))
+    return counts
+
+
+def self_test_cards():
+    """Plant a fact from nowhere on every card: the word check must catch every one."""
+    n, missed = 0, []
+    for pid, deck in CARD_DECKS:
+        course = CARD_META[pid]["course"]
+        for c in deck:
+            bad = dict(c, back=c["back"] + " It was first proposed in Zanzibar by Quokka.")
+            n += 1
+            if not unsupported(bad, card_source(course, c["src"])[0]):
+                missed.append(c["id"])
+    assert not missed, f"card self-test: the word check did NOT catch {missed}"
+    return n
+
+
+def pack_card(c, course, chips):
+    _, label, url = card_source(course, c["src"])
+    name = re.sub(r"[`*]", "", c["front"])
+    return {"id": c["id"], "card": True, "topic": c["topic"], "tags": [chips[c["topic"]]], "front": c["front"],
+            "back": c["back"], "src": label, "url": url, "site": site(url) if url else "", "name": name if len(name) <= 60 else name[:57] + "...",
+            "explain": "", "code": "", "options": []}
 
 
 # ------------------------------------------------------------------ Haskell (unchanged)
@@ -525,6 +633,10 @@ def build():
         papers.append(dict(SD_META[pid], id=pid, questions=[pack_db(q) for q in bank]))
     for pid, bank in SEC_PAPERS:
         papers.append(dict(SEC_META[pid], id=pid, questions=[pack_db(q) for q in bank]))
+    for pid, deck in CARD_DECKS:  # appended last, so Cards is the last tab of each course
+        m = CARD_META[pid]
+        chips = {t[0]: t[3] for t in m["topics"]}
+        papers.append(dict(m, id=pid, questions=[pack_card(c, m["course"], chips) for c in deck]))
     assert not (set(KNOW) & set(SD_KNOW) or set(KNOW) & set(SEC_KNOW) or set(SD_KNOW) & set(SEC_KNOW)), \
         "knowledge card keys must be unique across courses"
     know = {k: dict(c, site=site(c["url"])) for k, c in {**KNOW, **SD_KNOW, **SEC_KNOW}.items()}
@@ -575,6 +687,10 @@ if __name__ == "__main__":
         sys.exit("ECM2426 check FAILED:\n  " + "\n  ".join(problems))
     print(f"  {checked} ECM2426 questions machine-checked on every option; {len(read_only)} checked by reading the handouts")
     print(f"  ECM2426 checker self-test: all {self_test_keys(SEC_BANK)} deliberately broken keys were caught")
+    card_counts = validate_cards(ids)
+    print("  Flashcards OK: " + "; ".join(f"{pid} {sum(c.values())} ({len(c)} topics)" for pid, c in card_counts.items()) +
+          f"; every knowledge card has a flashcard; every card's words are in its source")
+    print(f"  flashcard self-test: all {self_test_cards()} cards with a planted fact were caught")
     if "--ghc" in sys.argv:
         ghc_check()
         basics_check()

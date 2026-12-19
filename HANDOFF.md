@@ -3,6 +3,22 @@
 Written 2026-12-16. It was first written for the session that added a second course, and was updated after that course was added.
 Read this whole file before touching anything. It describes what exists and what has been verified.
 
+**Update, 2026-12-19 (later): flashcards.** Every course now has a **Cards** tab (papers `hsf`, `dbf`, `sdf`, `secf`, `kind="cards"`, rounds of 20).
+- Decks live in `src/cards/`. Each card is `C(topic, source, front, back)`, and its id is `F-<source>-<n>`. To keep progress attached to the cards, add new cards at the end of their source's group.
+- `build.py` `validate_cards()` checks:
+  - The word check: a card's words must all be in its source (a knowledge card, or a Haskell question / `steps-<paper>`).
+  - Coverage: every knowledge card is used, and every topic has at least 3 cards.
+  - Length limits: front at most 170 characters, back at most 300.
+  - `self_test_cards()` plants a fact on every card and must catch all of them.
+- Template:
+  - `renderCard` / `flipCard` / `gradeCard` handle a card round.
+  - Again / Got it are recorded like a wrong / right answer, so mastered, Missed (shown as "Again pile") and the streak all work unchanged.
+  - Cards never run the timer.
+- `tools/e2e-test.js` Part E walks every card of every deck:
+  - The back is hidden before the flip, and the text and source line match.
+  - It checks the score, the copied results and the Again pile count.
+  - Part A skips the hs deck.
+
 **Update, 2026-12-19: three more banks.**
 - **Haskell Chapters paper** (`src/chapters.py`, 133 questions, Ch 1-6, 8, 9, 11-18, one topic button per chapter). Checked by `src/hscheck.py` under `--ghc`: `eval`, `type`, `fill` (every option tried in the gap), `only` (only the answer compiles), `crash`, `err`, plus a self-test that breaks every checked question. 96 checked, 37 read-checked.
 - **ECM2414 Software Development** (`src/sd/`, course id `sd`): weekly paper `sdw` (84, with past-paper questions) and mocks `sdm1`/`sdm2` (6 each, **4 marks** per question: papers can now set `marks`, read by `MK()` in the template). Java checks in `src/sd/javacheck.py` run only with `--java`.

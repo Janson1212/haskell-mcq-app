@@ -263,6 +263,21 @@ details.rev>summary .rk{font:600 14px/1 var(--mono);white-space:nowrap}
 details.rev>summary .rk.ok{color:var(--ok)} details.rev>summary .rk.bad{color:var(--bad)}
 .revbody{padding:0 12px 12px}
 .revbody .fb{margin-top:12px}
+/* ---------- flashcards ---------- */
+.fcard{display:block;width:100%;margin:4px 0 0;padding:18px 18px 20px;background:var(--card);border:1px solid var(--rule);
+  border-radius:16px;box-shadow:var(--shadow);text-align:left;font:inherit;color:inherit}
+button.fcard{min-height:200px;cursor:pointer}
+button.fcard:active:not(:disabled){background:var(--accent-soft)}
+button.fcard:disabled{cursor:default;min-height:0;opacity:1}
+.fc-l{display:block;font:600 12px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin:0 0 12px}
+.fc-front{display:block;font:500 21px/1.4 var(--serif)}
+.fc-tap{display:block;font-size:14px;color:var(--accent);font-weight:600;margin-top:20px}
+.fc-ans{margin-top:12px;border-color:var(--accent);background:var(--accent-soft)}
+.fc-back{font-size:17px;line-height:1.55}
+.fcard code{background:var(--code-bg);color:var(--code-ink);padding:.06em .3em;border-radius:4px;font-family:var(--mono);font-size:.9em;
+  white-space:pre-wrap;overflow-wrap:anywhere}
+.fc-ans code{background:var(--card)}
+.fc-src{font-size:13px;color:var(--ink-3);margin:12px 0 0}
 @media (min-width:600px){ body{font-size:19px} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;scroll-behavior:auto!important} }
 </style>
@@ -302,7 +317,7 @@ details.rev>summary .rk.ok{color:var(--ok)} details.rev>summary .rk.bad{color:va
       </button>
       <button class="mode primary" id="m-mixed">
         <span class="mi">Mix</span>
-        <span class="mt"><b>Mixed</b><span id="m-mixed-sub">10 questions, weak spots first</span></span>
+        <span class="mt"><b id="m-mixed-b">Mixed</b><span id="m-mixed-sub">10 questions, weak spots first</span></span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
       <div class="topicrow" id="m-topics"></div>
@@ -338,6 +353,7 @@ details.rev>summary .rk.ok{color:var(--ok)} details.rev>summary .rk.bad{color:va
     <div class="swipe" id="q-swipe" hidden>Swipe the code sideways to see the rest →</div>
     <p class="prompt" id="q-prompt"></p>
     <p class="hint" id="q-hint" hidden></p>
+    <div id="q-card" hidden></div>
     <ul class="opts" id="q-opts" role="list"></ul>
     <div id="q-fb"></div>
   </div>
@@ -599,15 +615,17 @@ function orderDueFirst(ids){
   return due.concat(rest);
 }
 function buildRound(mode){
-  var all=BANK.map(function(q){return q.id;});
-  if(mode==="mixed") return orderDueFirst(weightedPick(all,ROUND));
-  if(mode.indexOf("topic:")===0){ var t=mode.slice(6); return shuffle(weightedPick(all.filter(function(id){return BY_ID[id].topic===t;}),ROUND)); }
-  if(mode==="missed"){ var p=pendingIds(); return orderDueFirst(p.length>ROUND?weightedPick(p,ROUND):p); }
+  var all=BANK.map(function(q){return q.id;}), n=PP[PAPER].round||ROUND;   // flashcard decks use rounds of 20
+  if(mode==="mixed") return orderDueFirst(weightedPick(all,n));
+  if(mode.indexOf("topic:")===0){ var t=mode.slice(6); return shuffle(weightedPick(all.filter(function(id){return BY_ID[id].topic===t;}),n)); }
+  if(mode==="missed"){ var p=pendingIds(); return orderDueFirst(p.length>n?weightedPick(p,n):p); }
   return [];
 }
 var MODE_LABEL={"mixed":"Mixed","missed":"Missed only","retry":"Retry missed","exam":"Full paper"};
 function modeLabel(m,paper){
-  if(m.indexOf("topic:")===0){ var t=m.slice(6), tp=PP[paper].topics.filter(function(x){return x[0]===t;})[0]; return tp&&PP[paper].course!=="hs"?tp[1]:("Topic "+t); }
+  var cards=PP[paper].kind==="cards";
+  if(m.indexOf("topic:")===0){ var t=m.slice(6), tp=PP[paper].topics.filter(function(x){return x[0]===t;})[0]; return tp&&(PP[paper].course!=="hs"||cards)?tp[1]:("Topic "+t); }
+  if(cards) return {"mixed":"Study","missed":"Again pile","retry":"Retry Again cards"}[m]||"";
   return MODE_LABEL[m]||"";
 }
 
@@ -616,7 +634,7 @@ var R=null, timerId=null;
 function startRound(mode,ids){
   ids=ids||buildRound(mode);
   if(!ids.length){ return; }
-  R={mode:mode,exam:false,paper:BY_ID[ids[0]].paper,ids:ids,i:0,answers:[],shown:null,cur:[]};
+  R={mode:mode,exam:false,card:!!BY_ID[ids[0]].card,paper:BY_ID[ids[0]].paper,ids:ids,i:0,answers:[],shown:null,cur:[]};
   try{ history.pushState({s:"quiz"},""); }catch(e){}
   show("s-quiz"); renderQ();
 }
@@ -659,6 +677,8 @@ function optsHTML(q,order,multi,sel,reveal){
 function renderQ(){
   stopTimer();
   var q=BY_ID[R.ids[R.i]], n=R.ids.length;
+  if(q.card){ renderCard(q); return; }
+  $("q-card").hidden=true; $("q-card").innerHTML=""; $("q-prompt").hidden=false; $("btn-prev").textContent="Previous";
   $("s-quiz").classList.toggle("rich",q.rich);
   $("q-no").textContent="Question "+(R.i+1);
   $("q-count").textContent=(R.i+1)+" / "+n;
@@ -692,6 +712,48 @@ function renderQ(){
   } else { $("btn-prev").hidden=true; $("btn-next").disabled=false; $("q-dock").hidden=true; }
   requestAnimationFrame(function(){ markOverflow(); var c=$("q-code"); $("q-swipe").hidden=!q.code||c.scrollWidth<=c.clientWidth+2; });
   if(S.settings.timer && !R.exam) startTimer();
+}
+/* ---------- flashcards: front, flip, then Again / Got it (recorded like a wrong / right answer) ---------- */
+function renderCard(q){
+  var n=R.ids.length, box=$("q-card");
+  R.flip=false;
+  $("s-quiz").classList.toggle("rich",q.rich);
+  $("q-no").textContent="Card "+(R.i+1);
+  $("q-count").textContent=(R.i+1)+" / "+n;
+  $("q-topic").textContent=topicCfg(q)[3];
+  $("q-code").textContent=""; $("q-code").hidden=true; $("q-swipe").hidden=true;
+  $("q-prompt").hidden=true; $("q-hint").hidden=true; $("q-opts").innerHTML=""; $("q-fb").innerHTML="";
+  box.hidden=false;
+  box.innerHTML='<button class="fcard" type="button" id="fc-flip"><span class="fc-l">Recall</span>'+
+    '<span class="fc-front" id="fc-front">'+md(q.front,q.rich)+'</span><span class="fc-tap" id="fc-tap">Tap to flip</span></button>';
+  $("fc-flip").onclick=flipCard;
+  $("q-bar").style.width=(R.i/n*100)+"%";
+  $("btn-prev").hidden=true; $("btn-next").disabled=false; $("btn-next").textContent="Show answer"; $("q-dock").hidden=false;
+}
+function flipCard(){
+  if(!R||!R.card||R.flip) return;
+  var q=BY_ID[R.ids[R.i]], back=document.createElement("div");
+  R.flip=true;
+  $("fc-flip").disabled=true; $("fc-tap").hidden=true;
+  back.className="fcard fc-ans";
+  back.innerHTML='<span class="fc-l">Answer</span><div class="fc-back" id="fc-back">'+md(q.back,q.rich)+'</div>'+
+    '<p class="fc-src">'+esc(q.src)+(q.url?'<br><a class="klink" href="'+esc(q.url)+'" target="_blank" rel="noopener">Read more: '+esc(q.site||"online")+' ›</a>':'')+'</p>';
+  $("q-card").appendChild(back);
+  $("btn-prev").hidden=false; $("btn-prev").disabled=false; $("btn-prev").textContent="Again";
+  $("btn-next").textContent="Got it";
+  say(plain(q.back));
+  setTimeout(function(){
+    var bottom=back.getBoundingClientRect().bottom, room=window.innerHeight-120;   // keep the answer above the dock
+    if(bottom>room) window.scrollBy({top:Math.min(bottom-room,back.getBoundingClientRect().top-70),behavior:"smooth"});
+  },60);
+}
+function gradeCard(ok){
+  if(!R||!R.card||!R.flip||R.answers.length>R.i) return;
+  var q=BY_ID[R.ids[R.i]];
+  R.answers.push({id:q.id,ok:ok,timeout:false});
+  record(q.id,ok); save();
+  if(R.i+1<R.ids.length){ R.i++; renderQ(); window.scrollTo(0,0); }
+  else endRound();
 }
 function tapOpt(pos,b,multi){
   if(!R) return;
@@ -812,6 +874,7 @@ function answer(chosen,timeout){
 
 function next(){
   if(!R) return;
+  if(R.card){ if(!R.flip) flipCard(); else gradeCard(true); return; }   // Show answer, then Got it
   if(R.exam){
     if(R.i+1<R.ids.length){ R.i++; renderQ(); window.scrollTo(0,0); return; }
     var empty=R.sel.filter(function(s){return !s.length;}).length;
@@ -822,7 +885,10 @@ function next(){
   if(R.i+1<R.ids.length){ R.i++; renderQ(); window.scrollTo(0,0); }
   else endRound();
 }
-function prev(){ if(R&&R.exam&&R.i>0){ R.i--; renderQ(); window.scrollTo(0,0); } }
+function prev(){
+  if(R&&R.card){ gradeCard(false); return; }   // Again
+  if(R&&R.exam&&R.i>0){ R.i--; renderQ(); window.scrollTo(0,0); }
+}
 function finishExam(){
   R.ids.forEach(function(id,i){
     var q=BY_ID[id], ok=isRight(q,R.sel[i]);
@@ -861,6 +927,7 @@ function endRound(){
   var mh="";
   if(!missed.length) mh='<div class="rowi"><span class="k">None. A clean sheet.</span></div>';
   missed.forEach(function(id){ var q=BY_ID[id];
+    if(q.card){ mh+='<div class="rowi"><span class="k">'+esc(q.name)+'<small>'+esc(q.tags[0])+'</small></span></div>'; return; }
     mh+='<div class="rowi"><span class="k"><span class="mono">'+esc(q.name)+'</span><small>'+q.topic+' · '+esc(q.tags.join(", "))+'</small></span><span class="v">'+id+'</span></div>'; });
   $("end-missed").innerHTML=mh;
   $("end-tags-h").textContent=p.tagsLabel||"By error family";
@@ -948,21 +1015,30 @@ function renderHome(){
     $("m-missed-b").textContent="Practise the ones I missed";
     $("m-missed-sub").textContent=pend?(pend+" to clear, with instant feedback"):"Sit the paper first";
   } else {
-    var seen=BANK.filter(function(q){return S.q[q.id]&&S.q[q.id].seen;}).length;
+    var seen=BANK.filter(function(q){return S.q[q.id]&&S.q[q.id].seen;}).length, cards=p.kind==="cards", n=p.round||ROUND;
     var streak=S.days.last&&dayDiff(S.days.last,today())<=1?S.days.streak:0;
-    $("st-mastered").textContent=mastered; $("st-l1").textContent="mastered";
-    $("st-review").textContent=pend; $("st-l2").textContent="to review";
+    $("st-mastered").textContent=mastered; $("st-l1").textContent=cards?"known":"mastered";
+    $("st-review").textContent=pend; $("st-l2").textContent=cards?"to relearn":"to review";
     $("st-streak").textContent=streak; $("st-l3").textContent="day streak";
-    $("st-line").textContent=seen?("Seen "+seen+" of "+BANK.length+" · "+mastered+" mastered (right twice in a row)"):"Not started yet. Mixed mode is a good first round.";
+    $("st-line").textContent=seen?("Seen "+seen+" of "+BANK.length+" · "+mastered+(cards?" known (Got it twice in a row)":" mastered (right twice in a row)"))
+      :(cards?"Not started yet. Study gives you unseen cards first.":"Not started yet. Mixed mode is a good first round.");
     $("st-bar").style.width=(mastered/BANK.length*100)+"%";
     var th="";
     p.topics.forEach(function(t){ th+='<button class="mode" id="m-t-'+esc(t[0])+'" data-topic="'+esc(t[0])+'"><span class="mt"><b>'+esc(t[1])+'</b><span>'+esc(t[2])+'</span></span></button>'; });
     $("m-topics").innerHTML=th;
     $("m-topics").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ startRound("topic:"+b.getAttribute("data-topic")); }; });
-    $("m-missed-b").textContent="Missed only";
-    $("m-missed-sub").textContent=pend?(pend+" to clear. Two right in a row clears one."):"Nothing to clear right now";
     var due=BANK.filter(function(q){return dueScore(q.id)>0;}).length;
-    $("m-mixed-sub").textContent=due?("10 questions, "+due+" due for review first"):"10 questions, weak spots weighted";
+    if(cards){
+      $("m-mixed-b").textContent="Study";
+      $("m-mixed-sub").textContent=n+" cards, "+(due?due+" to relearn first":"unseen and shaky ones first");
+      $("m-missed-b").textContent="Again pile";
+      $("m-missed-sub").textContent=pend?(pend+" to relearn. Got it twice in a row clears one."):"Empty. Tap Again on a card to put it here.";
+    } else {
+      $("m-mixed-b").textContent="Mixed";
+      $("m-mixed-sub").textContent=due?("10 questions, "+due+" due for review first"):"10 questions, weak spots weighted";
+      $("m-missed-b").textContent="Missed only";
+      $("m-missed-sub").textContent=pend?(pend+" to clear. Two right in a row clears one."):"Nothing to clear right now";
+    }
   }
   if(memOnly) showMemNotice();
 }
