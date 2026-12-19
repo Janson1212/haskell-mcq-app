@@ -1,14 +1,22 @@
 # Revision Quiz
 
-A phone quiz for two courses. Switch between them at the top of the home screen.
+A phone quiz for four courses. Switch between them at the top of the home screen.
 
 **COM2413 Functional Programming (Haskell)**
 - **Ch 7 types** (25 questions): inferring the most general type, and type classes.
 - **Basic functions** (37 questions): what `map`, `filter`, `head`, `zip`, `(.)`, `div`, `round` and friends do.
+- **Chapters** (133 questions): about 8 exam-style MCQs per lecture chapter (Ch 1-6, 8, 9, 11-18), with a topic button per chapter. 96 answers are checked with GHC on every option.
 
 **ECM2419 Database Theory and Design**
 - **Weekly** (128 questions): practice by week, from 9 to 16 questions per week. Week 1 is lectures 1–2, and so on, two lectures a week. Week 6 has no lectures, so it is skipped and week 7 starts at lecture 11. You get instant feedback, and a wrong answer opens "The knowledge you need": the slides to reread, a short summary and a link to read more.
 - **Mock 1** and **Mock 2** (20 questions each): written in the 2027 Section A format, 20 MCQs × 2 marks = 40. Some questions have more than one correct answer, and the paper never says which ones. A partly right answer scores 0, as in the exam. You answer the whole paper, then get your mark and a review of every question.
+
+**ECM2414 Software Development**
+- **Weekly** (84 questions): weeks 1-5 and 7-11, with real 2023/2024 exam questions mixed in (keys worked out from the slides). Same feedback and knowledge cards as Databases.
+- **Mock 1** and **Mock 2** (6 questions each): the 2027 Section A format, 4 marks per question (from the class test; not yet confirmed for the exam).
+
+**ECM2426 Network and Computer Security**
+- **Topics** (99 questions): a recall and calculation drill by exam question (Q1, Q2, Q3, and Q4 in three parts). The real exam is written, with no multiple choice.
 
 Rounds of up to ten (practice) or a full paper (mocks). Works offline and saves your progress on the phone.
 Where every fact comes from: [SOURCES.md](SOURCES.md).
@@ -24,7 +32,7 @@ The app used to be called "COM2413 Ch 7 Types Quiz". An icon installed before th
 
 ## Layout
 - `docs/`: the built app. Don't edit it by hand. To publish, copy its contents into the root of `haskell-mcq-site` and push.
-- `src/bank.py`, `src/basics.py`: the two Haskell banks.
+- `src/bank.py`, `src/basics.py`, `src/chapters.py`: the three Haskell banks. `src/hscheck.py` checks the chapters bank with GHC.
 - `src/db/`: the ECM2419 banks.
   - `weekly_a.py`: weeks 1–5.
   - `weekly_b.py`: weeks 7–11.
@@ -32,6 +40,8 @@ The app used to be called "COM2413 Ch 7 Types Quiz". An icon installed before th
   - `know.py`: the knowledge cards.
   - `fixtures.py`: the example tables.
   - `dbcheck.py`: the answer checker.
+- `src/sd/`: the ECM2414 banks (`weekly.py`, `mock.py`, `know.py`) and `javacheck.py` (Java checks).
+- `src/sec/`: the ECM2426 bank (`topics.py`, `know.py`).
 - In every bank the correct option is written first. The app shuffles the options.
 - `src/template.html`, `src/sw.js`, `src/manifest.webmanifest`: the app shell.
 
@@ -40,6 +50,7 @@ The app used to be called "COM2413 Ch 7 Types Quiz". An icon installed before th
 cd src
 python3 build.py         # checks both courses, re-verifies every checkable Databases answer, writes ../docs
 python3 build.py --ghc   # also re-verifies every Haskell answer with GHC 9.4.7
+python3 build.py --java  # also runs the ECM2414 Java checks (needs javac and java)
 ```
 
 `--ghc` checks every Haskell answer with GHC 9.4.7, with list-only `length`/`sum` as in the course:

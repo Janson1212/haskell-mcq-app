@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Revision Quiz</title>
-<meta name="description" content="Daily multiple-choice practice: COM2413 Haskell and ECM2419 Databases.">
+<meta name="description" content="Daily multiple-choice practice: COM2413 Haskell, ECM2419 Databases, ECM2414 Software Development and ECM2426 Security.">
 <meta name="theme-color" content="#f6f2e8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15171c" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -414,7 +414,7 @@ DATA.papers.forEach(function(p){
   PP[p.id]=p; QS[p.id]=p.questions;
   var weak={}; (p.weak||[]).forEach(function(id){weak[id]=1;});
   p.questions.forEach(function(q){
-    q.paper=p.id; q.rich=p.course==="db"; q.weak=!!weak[q.id];
+    q.paper=p.id; q.rich=p.course!=="hs"; q.weak=!!weak[q.id];
     q.nc=q.options.filter(function(o){return o.c;}).length;
     BY_ID[q.id]=q;
   });
@@ -422,7 +422,8 @@ DATA.papers.forEach(function(p){
 var PAPER="ch7", BANK=QS.ch7, COURSE="hs";
 function topicCfg(q){ var t=PP[q.paper].topics; for(var i=0;i<t.length;i++) if(t[i][0]===q.topic) return t[i]; return t[0]; }
 function papersOf(c){ return DATA.papers.filter(function(p){return p.course===c;}); }
-var ROUND=10, TIME_LIMIT=90, VERSION="__VERSION__", LETTERS="ABCDE", MARKS=2;
+var ROUND=10, TIME_LIMIT=90, VERSION="__VERSION__", LETTERS="ABCDE";
+function MK(pid){ return PP[pid].marks||2; }  // marks per question in an exam paper
 
 var TONE={
   right:["Passed. Naturally.","Correct. I expected no less.","Quite right. Next.","Clean work.","Precisely so.","Well read."],
@@ -462,6 +463,47 @@ var TONE={
     "recovery":["Find the checkpoint first, then read forwards.","Committed: redo. Uncommitted: undo, if it was written."],
     "security":["Who may read, who may write? Compare the levels.","Look at who owns the decision."],
     "nosql":["What does the data look like, and how is it read?","Consistency or availability: which one gave way?"],
+    "concepts":["The slides chose their words. Recall them exactly.","Which lecture said it? Start there."],
+    "recursion":["Unfold it by hand, one call at a time.","Base case first, then one step."],
+    "brackets":["Application binds tightest. Bracket the argument.","Where do the brackets really fall?"],
+    "patterns":["Which shapes does the pattern accept? Count them.","Patterns are tried top to bottom."],
+    "tuples":["A comma makes a pair. Take it apart slowly.","Pair of lists, or list of pairs?"],
+    "conditionals":["Every if needs its else.","The first matching pattern wins."],
+    "data-types":["Capitals for types and constructors. Then match.","Follow the constructor, field by field."],
+    "classes":["Which instance does the type pick?","A class is a promise; the instance keeps it."],
+    "arrays":["Bounds first, then the index.","Each element is computed once. Follow it."],
+    "laziness":["Only as far as necessary. What is actually demanded?","Who consumes, and how much?"],
+    "monads":["Nothing stops the chain. Just carries on.","Mind the return. Is it already a Maybe?"],
+    "io":["Pure inside, I/O at the edge.","An action is not its result."],
+    "parallelism":["par never changes the answer. Only the timing.","Will it be needed? Is it big enough?"],
+    "finance":["Read the contract like a sentence: when, how much, which currency.","Rights or obligations? Who holds them?"],
+    "sdlc":["Which model has sign-off, and which has prototypes? Sort them again.","Small, stable, fixed: that is waterfall's home ground."],
+    "agile":["Short sprints, daily scrum, a review at the end.","Driver types, navigator steers."],
+    "nested":["Static: through the class. Inner: through an instance.","Who holds the enclosing instance? Start there."],
+    "threads":["start makes a thread; run is just a call.","Read, change, write: three steps, not one."],
+    "liveness":["Stuck, hogged, or too polite? Name it.","Nobody moves is deadlock. Someone hogs is starvation."],
+    "thread-management":["wait lets go of the lock; sleep keeps it.","One for notify, all for notifyAll."],
+    "visibility":["volatile is for seeing, not for counting.","Returned from a public method? Then it is published."],
+    "testing":["Which side of the V writes this plan?","Knowing the code: bias. Not knowing it: few paths."],
+    "junit":["Before each test, or once for the class?","Right-BICEP, letter by letter."],
+    "mocks-tdd":["Mock what is slow, random or missing.","Test first, watch it fail, then write the code."],
+    "vcs":["One repository or many? Push and pull, or commit?","Branch, fork, merge: which one goes back to the trunk?"],
+    "events":["The source fires, the listener hears, the event carries the news.","Polling checks; events wait to be told."],
+    "patterns":["Inheritance or composition? One step or many?","Creational, structural, behavioural. Place it first."],
+    "generics":["Compile time, not run time.","A box of Doubles is not a box of Numbers. Mind the wildcard."],
+    "collections":["retainAll keeps the common part; removeAll takes it away.","Does this collection keep order, or duplicates?"],
+    "reflection":["Declared means this class only, every access level.","Which newInstance can reach a private constructor?"],
+    "networking":["TCP shakes hands and keeps order. UDP just posts.","Socket, streams, read and write, close, close."],
+    "rmi":["Remote objects by reference, the rest by copy.","Interface extends Remote; every method throws RemoteException."],
+    "access-control":["Who decides: the owner, or the system?","Dominate means level AND compartments."],
+    "calculation":["Write the assumptions, then compute one step at a time.","Keep the fraction until the end."],
+    "crypto":["Which key: whose, public or private? Say it first.","Confidentiality is not integrity."],
+    "protocols":["Who could have sent this, and is it fresh?","Bind the names inside the encryption."],
+    "secure-design":["Spoofing, tampering, repudiation... which property breaks?","Least privilege, complete mediation: which one is missing?"],
+    "vulns":["Where does the input go, and is it parameterised or encoded?","Hiding a button is not authorisation."],
+    "sec-testing":["SAST reads; DAST runs. Which one is this?","No findings is not the same as secure."],
+    "supply-chain":["Check the dependency is real before you trust it.","Instructions are not security controls."],
+    "response":["Private first, public after the window.","White, grey or black: who buys, and is it legal?"],
     "_":["Second look. Read the head first.","Not quite. Anchor one variable, then work outwards."]
   },
   timeout:["Time. We'll read it together instead."],
@@ -565,7 +607,7 @@ function buildRound(mode){
 }
 var MODE_LABEL={"mixed":"Mixed","missed":"Missed only","retry":"Retry missed","exam":"Full paper"};
 function modeLabel(m,paper){
-  if(m.indexOf("topic:")===0){ var t=m.slice(6), tp=PP[paper].topics.filter(function(x){return x[0]===t;})[0]; return tp&&PP[paper].course==="db"?tp[1]:("Topic "+t); }
+  if(m.indexOf("topic:")===0){ var t=m.slice(6), tp=PP[paper].topics.filter(function(x){return x[0]===t;})[0]; return tp&&PP[paper].course!=="hs"?tp[1]:("Topic "+t); }
   return MODE_LABEL[m]||"";
 }
 
@@ -787,7 +829,7 @@ function finishExam(){
     R.answers.push({id:id,ok:ok,timeout:false,sel:R.sel[i].slice(),order:R.orders[i]});
     record(id,ok);
   });
-  var marks=R.answers.filter(function(a){return a.ok;}).length*MARKS, e=S.exams[R.paper]||{best:0,last:null,n:0};
+  var marks=R.answers.filter(function(a){return a.ok;}).length*MK(R.paper), e=S.exams[R.paper]||{best:0,last:null,n:0};
   e.best=Math.max(e.best,marks); e.last=marks; e.n++; e.date=today(); S.exams[R.paper]=e;
   save(); endRound();
 }
@@ -808,7 +850,7 @@ function endRound(){
   var tags={}, tagOrder=[];
   a.forEach(function(x){ BY_ID[x.id].tags.forEach(function(t){ if(!tags[t]){tags[t]={r:0,n:0};tagOrder.push(t);} tags[t].n++; if(x.ok) tags[t].r++; }); });
   var missed=a.filter(function(x){return !x.ok;}).map(function(x){return x.id;});
-  LAST={mode:R.mode,paper:R.paper,exam:exam,score:exam?score*MARKS:score,n:exam?n*MARKS:n,missed:missed,tags:tags,tagOrder:tagOrder,date:today()};
+  LAST={mode:R.mode,paper:R.paper,exam:exam,score:exam?score*MK(R.paper):score,n:exam?n*MK(R.paper):n,missed:missed,tags:tags,tagOrder:tagOrder,date:today()};
   R=null;
   var p=PP[LAST.paper];
   $("end-title").firstChild.textContent=exam?"Paper marked":"Round complete";
@@ -833,7 +875,7 @@ function endRound(){
     a.forEach(function(x,i){
       var q=BY_ID[x.id];
       rh+='<details class="rev'+(q.rich?" rich":"")+'"'+(x.ok?'':' open')+'><summary><span>Q'+(i+1)+' · '+esc(q.name)+'</span>'+
-          '<span class="rk '+(x.ok?"ok":"bad")+'">'+(x.ok?MARKS:0)+' / '+MARKS+'</span></summary><div class="revbody">'+
+          '<span class="rk '+(x.ok?"ok":"bad")+'">'+(x.ok?MK(q.paper):0)+' / '+MK(q.paper)+'</span></summary><div class="revbody">'+
           (q.code?'<pre class="code">'+esc(q.code)+'</pre>':'')+'<p class="prompt">'+md(q.prompt,q.rich)+'</p>'+
           '<ul class="opts">'+optsHTML(q,x.order,true,null,x.sel)+'</ul>'+fbHTML(q,x.order,x.sel,x.ok,false,"",null)+'</div></details>';
     });
@@ -896,13 +938,13 @@ function renderHome(){
   $("m-exam").hidden=!exam; $("m-mixed").hidden=exam; $("m-topics").hidden=exam;
   $("m-missed").disabled=!pend;
   if(exam){
-    var e=S.exams[PAPER], full=BANK.length*MARKS;
+    var e=S.exams[PAPER], full=BANK.length*MK(PAPER);
     $("st-mastered").textContent=e?e.best:"–"; $("st-l1").textContent="best /"+full;
     $("st-review").textContent=e?e.last:"–"; $("st-l2").textContent="last /"+full;
     $("st-streak").textContent=e?e.n:0; $("st-l3").textContent=e&&e.n===1?"attempt":"attempts";
     $("st-line").textContent=e?("Last sat "+e.date+" · best "+e.best+" of "+full):"Not sat yet. No timer: take it at your own pace.";
     $("st-bar").style.width=(e?e.best/full*100:0)+"%";
-    $("m-exam-sub").textContent=BANK.length+" questions · "+MARKS+" marks each · marked at the end";
+    $("m-exam-sub").textContent=BANK.length+" questions · "+MK(PAPER)+" marks each · marked at the end";
     $("m-missed-b").textContent="Practise the ones I missed";
     $("m-missed-sub").textContent=pend?(pend+" to clear, with instant feedback"):"Sit the paper first";
   } else {

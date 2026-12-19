@@ -47,159 +47,179 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
   ok(await p.evaluate(() => document.title) === 'Revision Quiz', 'title');
   await p.screenshot({ path: SH + '01-home-haskell.png', fullPage: true }); await noHScroll('home'); await tapSizes('home');
 
-  // ================= Part A: Haskell papers still behave exactly as before
-  let seen = new Set(), rounds = 0, firstShot = true;
-  while (seen.size < 62 && rounds < 90) {
-    rounds++;
-    if (rounds === 2) await p.click('#p-basics'); if (rounds === 40) await p.click('#p-ch7');
-    if (rounds % 3 === 1) await p.click('#m-mixed'); else await p.locator('#m-topics .mode').nth(rounds % 3 === 2 ? 0 : 1).click();
-    for (let i = 0; i < 10; i++) {
-      if (!(await p.locator('#s-quiz.on').count())) break;
-      const pre = await shown();
-      ok(pre.fb === 0 && pre.marked === 0 && !pre.attrs.length && !pre.hint, `hint visible before answer: ${pre.prompt}`);
-      ok(pre.opts.length === 5, `haskell options ${pre.opts.length}`);
-      seen.add(pre.prompt + '|' + pre.code);
-      await noHScroll('q ' + pre.prompt); await tapSizes('q ' + pre.prompt);
-      if (firstShot) await p.screenshot({ path: SH + '02-hs-question.png' });
-      const n = Math.floor(Math.random() * 5);
-      await p.locator('.opt').nth(n).click();
-      const post = await p.evaluate(() => ({ right: document.querySelectorAll('.opt.is-right').length, dis: [...document.querySelectorAll('.opt')].every(b => b.disabled),
-        whys: document.querySelectorAll('.whys li').length, know: document.querySelectorAll('details.know').length, lbl: [...document.querySelectorAll('.lbl')].map(e => e.textContent).join('|') }));
-      ok(post.right === 1 && post.dis && post.whys === 4 && post.know === 0 && /Why not the others/.test(post.lbl), `haskell feedback wrong for ${pre.prompt}: ${JSON.stringify(post)}`);
-      await p.locator('.opt').nth((n + 1) % 5).click({ force: true }).catch(() => {});
-      await noHScroll('fb ' + pre.prompt);
-      if (firstShot) { await p.screenshot({ path: SH + '03-hs-feedback.png', fullPage: true }); firstShot = false; }
-      await p.locator('#btn-next').click({ timeout: 5000 });
-    }
-    if (rounds === 1) {
-      await p.screenshot({ path: SH + '04-hs-end.png', fullPage: true }); await noHScroll('end'); await tapSizes('end');
-      await p.click('#btn-copy'); await p.waitForTimeout(300);
-      const clip = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); console.log('--- clipboard (Haskell) ---\n' + clip + '\n---');
-      ok(/^COM2413 Ch 7 quiz, \d{4}-\d\d-\d\d\nScore: \d+\/10\nMissed:\n/.test(clip), 'haskell copy format');
-      if (await p.locator('#btn-retry:visible').count()) { await p.click('#btn-retry'); ok(await p.locator('#s-quiz.on').count() === 1, 'retry starts'); await p.click('#btn-quit'); }
-    }
-    if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
-  }
-  console.log('Haskell: distinct questions seen:', seen.size, 'in', rounds, 'rounds');
-  ok(seen.size === 62, 'not all Haskell questions shown: ' + seen.size);
-
-  // ================= Part B: Databases weekly, every question, graded against the decoded key
-  await p.click('#c-db'); await p.waitForTimeout(200);
-  ok(await p.textContent('#home-sub') === 'ECM2419 · Database Theory and Design', 'course header');
-  ok(await p.locator('#p-dbw[aria-selected=true]').count() === 1, 'weekly paper selected by default');
-  ok(await p.locator('#m-topics .mode').count() === 10, 'ten week buttons');
-  await p.screenshot({ path: SH + '05-home-db.png', fullPage: true }); await noHScroll('db home'); await tapSizes('db home');
-  const W = PAPERS.dbw.questions.length; seen = new Set(); rounds = 0;
-  let shots = { single: false, multi: false, wrong: false }, graded = { right: 0, wrong: 0, partial: 0 };
-  while (seen.size < W && rounds < 90) {
-    rounds++;
-    const nTopics = 10, t = rounds % (nTopics + 1);
-    if (t === 0) await p.click('#m-mixed'); else await p.locator('#m-topics .mode').nth(t - 1).click();
-    for (let i = 0; i < 10; i++) {
-      if (!(await p.locator('#s-quiz.on').count())) break;
-      const pre = await shown();
-      const hits = findQ(['dbw'], pre.prompt, pre.code);
-      ok(hits.length === 1, `cannot identify DB question "${pre.prompt.slice(0, 60)}" (${hits.length})`);
-      const q = hits[0]; if (!q) { await p.click('#btn-quit'); break; }
-      seen.add(q.id);
-      const nc = q.options.filter(o => o.c).length;
-      ok(pre.fb === 0 && pre.marked === 0 && !pre.attrs.length, `hint visible before answer: ${q.id}`);
-      ok(pre.opts.length === 4, `${q.id}: ${pre.opts.length} options`);
-      ok(pre.codeHidden === !q.code, `${q.id}: code box shown when empty`);
-      ok((nc > 1) === !!pre.hint, `${q.id}: multi hint ${pre.hint}`);
-      await noHScroll('db q ' + q.id); await tapSizes('db q ' + q.id);
-      const idx = optIndex(q, pre.opts);
-      ok(idx.every(k => k >= 0), `${q.id}: option text on screen differs from the key: ${pre.opts}`);
-      if (!idx.every(k => k >= 0)) { await p.click('#btn-quit'); break; }
-      const right = idx.map((k, pos) => q.options[k].c ? pos : -1).filter(x => x >= 0);
-      // strategy: 1/3 all correct, 1/3 one wrong option, 1/3 (multi) only part of the correct set
-      const r = Math.random(); let pickPos, expectOk;
-      if (r < 0.34) { pickPos = right; expectOk = true; }
-      else if (nc > 1 && r < 0.67) { pickPos = right.slice(0, 1); expectOk = false; graded.partial++; }
-      else { pickPos = [[0, 1, 2, 3].find(x => !right.includes(x))]; expectOk = false; }
-      if (!shots[nc > 1 ? 'multi' : 'single']) await p.screenshot({ path: SH + (nc > 1 ? '07-db-multi-question.png' : '06-db-question.png') });
-      if (nc > 1) {
-        ok(await p.locator('#btn-next').isDisabled(), `${q.id}: Check enabled before choosing`);
-        for (const pos of pickPos) await p.locator('.opt').nth(pos).click();
-        ok(await p.locator('#q-fb').innerHTML() === '', `${q.id}: feedback before Check`);
-        await p.click('#btn-next');
-      } else await p.locator('.opt').nth(pickPos[0]).click();
-      const post = await p.evaluate(() => ({ verdict: document.querySelector('#s-quiz .verdict b').textContent,
-        right: [...document.querySelectorAll('.opt')].map((b, i) => b.classList.contains('is-right') ? i : -1).filter(i => i >= 0),
-        dis: [...document.querySelectorAll('.opt')].every(b => b.disabled), whys: document.querySelectorAll('#s-quiz .whys li').length,
-        know: document.querySelectorAll('#s-quiz details.know').length, knowOpen: !!document.querySelector('#s-quiz details.know[open]'),
-        cards: document.querySelectorAll('#s-quiz .kcard').length, links: [...document.querySelectorAll('#s-quiz .kcard a')].map(a => a.href),
-        src: (document.querySelector('#s-quiz .kbody .ksrc') || {}).textContent || '' }));
-      ok(post.verdict === (expectOk ? 'Correct' : 'Not this one'), `${q.id}: graded "${post.verdict}" for picks ${pickPos} (correct ${right})`);
-      ok(JSON.stringify(post.right) === JSON.stringify(right), `${q.id}: marked ${post.right} as right, key says ${right}`);
-      ok(post.dis && post.whys === 4 && post.know === 1 && post.cards === q.know.length, `${q.id}: feedback parts ${JSON.stringify(post)}`);
-      ok(post.knowOpen === !expectOk, `${q.id}: knowledge open=${post.knowOpen} but answer ok=${expectOk}`);
-      ok(post.links.every(u => u.startsWith('https://')) && post.src.includes(q.src), `${q.id}: links/src ${post.links} ${post.src}`);
-      expectOk ? graded.right++ : graded.wrong++;
-      await noHScroll('db fb ' + q.id);
-      if (!shots[nc > 1 ? 'multi' : 'single']) { await p.screenshot({ path: SH + (nc > 1 ? '07b-db-multi-feedback.png' : '06b-db-feedback.png'), fullPage: true }); shots[nc > 1 ? 'multi' : 'single'] = true; }
-      if (!expectOk && !shots.wrong) { await p.evaluate(() => document.querySelector('details.know').scrollIntoView()); await p.screenshot({ path: SH + '08-db-knowledge.png' }); shots.wrong = true; }
-      await p.locator('#btn-next').click({ timeout: 5000 });
-    }
-    if (rounds === 1) {
-      await p.click('#btn-copy'); await p.waitForTimeout(300);
-      const clip = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); console.log('--- clipboard (weekly) ---\n' + clip + '\n---');
-      ok(/^ECM2419 weekly quiz, \d{4}-\d\d-\d\d\nScore: \d+\/\d+\nMissed:\n/.test(clip), 'db copy format');
-    }
-    if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
-  }
-  console.log('Databases weekly: distinct questions seen:', seen.size, 'of', W, 'in', rounds, 'rounds;', JSON.stringify(graded));
-  ok(seen.size === W, 'not all weekly questions shown: ' + seen.size);
-
-  // ================= Part C: a mock paper, sat like the exam
-  for (const pid of ['dbm1', 'dbm2']) {
-    await p.click('#p-' + pid); await p.waitForTimeout(150);
-    ok(await p.locator('#m-exam:visible').count() === 1 && await p.locator('#m-mixed:visible').count() === 0, pid + ' exam home');
-    if (pid === 'dbm1') { await p.screenshot({ path: SH + '09-mock-home.png', fullPage: true }); await tapSizes('mock home'); }
-    await p.click('#m-exam');
-    const qs = PAPERS[pid].questions, plan = []; let expect = 0;
-    for (let i = 0; i < qs.length; i++) {
-      const pre = await shown(), q = qs[i];
-      ok(norm(pre.prompt) === norm(plain(q.prompt)), `${pid} Q${i + 1} order: ${pre.prompt.slice(0, 40)}`);
-      ok(/one or more may be correct/i.test(pre.hint), `${pid} exam hint`);
-      ok(!/select all that apply/i.test(pre.prompt), `${q.id} gives away the number of answers`);
-      ok(pre.fb === 0 && pre.marked === 0, `${pid}: feedback during exam`);
-      const idx = optIndex(q, pre.opts), right = idx.map((k, pos) => q.options[k].c ? pos : -1).filter(x => x >= 0);
-      const nc = right.length; let picks;
-      if (i % 4 === 0) picks = [];                                    // unanswered
-      else if (i % 4 === 1) picks = [[0, 1, 2, 3].find(x => !right.includes(x))]; // wrong
-      else if (i % 4 === 2 && nc > 1) picks = right.slice(0, 1);      // partial: 0 marks
-      else picks = right;                                             // right
-      const good = picks.length === nc && picks.every(x => right.includes(x)); if (good) expect += 2;
-      for (const pos of picks) await p.locator('.opt').nth(pos).click();
-      if (i === 2) { // selection survives Previous / Next
-        await p.click('#btn-prev'); await p.click('#btn-next');
-        const sel = await p.evaluate(() => [...document.querySelectorAll('.opt')].map((b, j) => b.classList.contains('sel') ? j : -1).filter(j => j >= 0));
-        ok(JSON.stringify(sel) === JSON.stringify([...picks].sort()), `${pid}: selection lost after Previous: ${sel} vs ${picks}`);
+  // ================= Part A: every Haskell paper (Ch 7, basics, chapters), every question
+  const HS = DATA.papers.filter(x => x.course === 'hs'); let firstShot = true, seen, rounds;
+  for (const hp of HS) {
+    await p.click('#c-hs'); await p.click('#p-' + hp.id); await p.waitForTimeout(150);
+    ok(await p.locator('#m-topics .mode').count() === hp.topics.length, `${hp.id}: ${hp.topics.length} topic buttons`);
+    if (hp.id === 'chapters') { await p.screenshot({ path: SH + '01b-home-chapters.png', fullPage: true }); await noHScroll('chapters home'); await tapSizes('chapters home'); }
+    seen = new Set(); rounds = 0;
+    while (seen.size < hp.questions.length && rounds < 120) {
+      rounds++;
+      const t = rounds % (hp.topics.length + 1);
+      if (t === 0) await p.click('#m-mixed'); else await p.locator('#m-topics .mode').nth(t - 1).click();
+      for (let i = 0; i < 10; i++) {
+        if (!(await p.locator('#s-quiz.on').count())) break;
+        const pre = await shown();
+        ok(pre.fb === 0 && pre.marked === 0 && !pre.attrs.length && !pre.hint, `hint visible before answer: ${pre.prompt}`);
+        ok(pre.opts.length === 5, `haskell options ${pre.opts.length}`);
+        seen.add(pre.prompt + '|' + pre.code);
+        await noHScroll('q ' + pre.prompt); await tapSizes('q ' + pre.prompt);
+        if (firstShot) await p.screenshot({ path: SH + '02-hs-question.png' });
+        if (hp.id === 'chapters' && seen.size === 3) await p.screenshot({ path: SH + '02b-chapters-question.png' });
+        const n = Math.floor(Math.random() * 5);
+        await p.locator('.opt').nth(n).click();
+        const post = await p.evaluate(() => ({ right: document.querySelectorAll('.opt.is-right').length, dis: [...document.querySelectorAll('.opt')].every(b => b.disabled),
+          whys: document.querySelectorAll('.whys li').length, know: document.querySelectorAll('details.know').length, lbl: [...document.querySelectorAll('.lbl')].map(e => e.textContent).join('|') }));
+        ok(post.right === 1 && post.dis && post.whys === 4 && post.know === 0 && /Why not the others/.test(post.lbl), `haskell feedback wrong for ${pre.prompt}: ${JSON.stringify(post)}`);
+        // a second tap must change nothing (options are locked). Dispatch it on the option itself: a forced
+        // coordinate click can land on the fixed dock below a long question and press "See results".
+        await p.locator('.opt').nth((n + 1) % 5).dispatchEvent('click').catch(() => {});
+        ok(await p.locator('.opt.is-right').count() === 1 && await p.locator('#s-quiz.on').count() === 1, `second tap changed the answer: ${pre.prompt}`);
+        await noHScroll('fb ' + pre.prompt);
+        if (firstShot) { await p.screenshot({ path: SH + '03-hs-feedback.png', fullPage: true }); firstShot = false; }
+        if (hp.id === 'chapters' && seen.size === 3) await p.screenshot({ path: SH + '03b-chapters-feedback.png', fullPage: true });
+        await p.locator('#btn-next').click({ timeout: 5000 });
       }
-      if (i === 3 && pid === 'dbm1') await p.screenshot({ path: SH + '10-mock-question.png' });
-      await noHScroll(pid + ' q' + (i + 1)); await tapSizes(pid + ' q' + (i + 1));
-      plan.push(good);
-      await p.click('#btn-next');
+      if (rounds === 1 && hp.id === 'ch7') {
+        await p.screenshot({ path: SH + '04-hs-end.png', fullPage: true }); await noHScroll('end'); await tapSizes('end');
+        await p.click('#btn-copy'); await p.waitForTimeout(300);
+        const clip = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); console.log('--- clipboard (Haskell) ---\n' + clip + '\n---');
+        ok(/^COM2413 Ch 7 quiz, \d{4}-\d\d-\d\d\nScore: \d+\/10\nMissed:\n/.test(clip), 'haskell copy format');
+        if (await p.locator('#btn-retry:visible').count()) { await p.click('#btn-retry'); ok(await p.locator('#s-quiz.on').count() === 1, 'retry starts'); await p.click('#btn-quit'); }
+      }
+      if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
     }
-    ok(await p.locator('#s-end.on').count() === 1, pid + ' finished');
-    const score = await p.textContent('#end-score');
-    ok(score === `${expect}/40`, `${pid}: score ${score}, expected ${expect}/40`);
-    const rev = await p.evaluate(() => ({ n: document.querySelectorAll('details.rev').length, open: document.querySelectorAll('details.rev[open]').length }));
-    ok(rev.n === 20 && rev.open === plan.filter(g => !g).length, `${pid}: review ${JSON.stringify(rev)}`);
-    if (pid === 'dbm1') { await p.screenshot({ path: SH + '11-mock-end.png', fullPage: true }); await noHScroll('mock end'); await tapSizes('mock end'); }
-    await p.click('#btn-copy'); await p.waitForTimeout(300);
-    const clip = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); if (pid === 'dbm1') console.log('--- clipboard (mock) ---\n' + clip + '\n---');
-    ok(new RegExp(`^ECM2419 Mock ${pid.slice(-1)} quiz, \\d{4}-\\d\\d-\\d\\d\\nScore: ${expect}/40\\nMissed:\\n`).test(clip), pid + ' copy format');
-    await p.click('#btn-home');
-    ok(await p.textContent('#st-mastered') === String(expect), `${pid}: best score on home`);
-    // practise the missed ones gives instant feedback
-    await p.click('#m-missed'); ok(await p.locator('#s-quiz.on').count() === 1, pid + ' practise missed');
-    await p.locator('.opt').first().click();
-    if (await p.locator('#btn-next:has-text("Check answer")').count()) await p.click('#btn-next');
-    ok(await p.locator('#s-quiz .verdict').count() === 1, pid + ' practise missed gives feedback');
-    await p.click('#btn-quit'); if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
+    console.log(`Haskell ${hp.id}: distinct questions seen: ${seen.size} of ${hp.questions.length} in ${rounds} rounds`);
+    ok(seen.size === hp.questions.length, `not all ${hp.id} questions shown: ${seen.size}`);
   }
+
+  // ================= Part B: every practice question of every MCQ course, graded against the decoded key
+  const SUB = { db: 'ECM2419 · Database Theory and Design', sd: 'ECM2414 · Software Development', sec: 'ECM2426 · Network and Computer Security' };
+  for (const cid of ['db', 'sd', 'sec']) {
+    const prac = DATA.papers.filter(x => x.course === cid && x.kind === 'practice')[0], pid = prac.id;
+    await p.click('#c-' + cid); await p.waitForTimeout(200);
+    ok(await p.textContent('#home-sub') === SUB[cid], cid + ' course header');
+    ok(await p.locator(`#p-${pid}[aria-selected=true]`).count() === 1, cid + ': practice paper selected by default');
+    const nTopics = prac.topics.length;
+    ok(await p.locator('#m-topics .mode').count() === nTopics, `${cid}: ${nTopics} topic buttons`);
+    await p.screenshot({ path: SH + `05-home-${cid}.png`, fullPage: true }); await noHScroll(cid + ' home'); await tapSizes(cid + ' home');
+    const W = prac.questions.length; seen = new Set(); rounds = 0;
+    let shots = { single: false, multi: false, wrong: false }, graded = { right: 0, wrong: 0, partial: 0 };
+    while (seen.size < W && rounds < 120) {
+      rounds++;
+      const t = rounds % (nTopics + 1);
+      if (t === 0) await p.click('#m-mixed'); else await p.locator('#m-topics .mode').nth(t - 1).click();
+      for (let i = 0; i < 10; i++) {
+        if (!(await p.locator('#s-quiz.on').count())) break;
+        const pre = await shown();
+        const hits = findQ([pid], pre.prompt, pre.code);
+        ok(hits.length === 1, `cannot identify ${cid} question "${pre.prompt.slice(0, 60)}" (${hits.length})`);
+        const q = hits[0]; if (!q) { await p.click('#btn-quit'); break; }
+        seen.add(q.id);
+        const nc = q.options.filter(o => o.c).length;
+        ok(pre.fb === 0 && pre.marked === 0 && !pre.attrs.length, `hint visible before answer: ${q.id}`);
+        ok(pre.opts.length === 4, `${q.id}: ${pre.opts.length} options`);
+        ok(pre.codeHidden === !q.code, `${q.id}: code box shown when empty`);
+        ok((nc > 1) === !!pre.hint, `${q.id}: multi hint ${pre.hint}`);
+        await noHScroll(cid + ' q ' + q.id); await tapSizes(cid + ' q ' + q.id);
+        const idx = optIndex(q, pre.opts);
+        ok(idx.every(k => k >= 0), `${q.id}: option text on screen differs from the key: ${pre.opts}`);
+        if (!idx.every(k => k >= 0)) { await p.click('#btn-quit'); break; }
+        const right = idx.map((k, pos) => q.options[k].c ? pos : -1).filter(x => x >= 0);
+        // strategy: 1/3 all correct, 1/3 one wrong option, 1/3 (multi) only part of the correct set
+        const r = Math.random(); let pickPos, expectOk;
+        if (r < 0.34) { pickPos = right; expectOk = true; }
+        else if (nc > 1 && r < 0.67) { pickPos = right.slice(0, 1); expectOk = false; graded.partial++; }
+        else { pickPos = [[0, 1, 2, 3].find(x => !right.includes(x))]; expectOk = false; }
+        if (!shots[nc > 1 ? 'multi' : 'single']) await p.screenshot({ path: SH + `06-${cid}-` + (nc > 1 ? 'multi-question.png' : 'question.png') });
+        if (nc > 1) {
+          ok(await p.locator('#btn-next').isDisabled(), `${q.id}: Check enabled before choosing`);
+          for (const pos of pickPos) await p.locator('.opt').nth(pos).click();
+          ok(await p.locator('#q-fb').innerHTML() === '', `${q.id}: feedback before Check`);
+          await p.click('#btn-next');
+        } else await p.locator('.opt').nth(pickPos[0]).click();
+        const post = await p.evaluate(() => ({ verdict: document.querySelector('#s-quiz .verdict b').textContent,
+          right: [...document.querySelectorAll('.opt')].map((b, i) => b.classList.contains('is-right') ? i : -1).filter(i => i >= 0),
+          dis: [...document.querySelectorAll('.opt')].every(b => b.disabled), whys: document.querySelectorAll('#s-quiz .whys li').length,
+          know: document.querySelectorAll('#s-quiz details.know').length, knowOpen: !!document.querySelector('#s-quiz details.know[open]'),
+          cards: document.querySelectorAll('#s-quiz .kcard').length, links: [...document.querySelectorAll('#s-quiz .kcard a')].map(a => a.href),
+          src: (document.querySelector('#s-quiz .kbody .ksrc') || {}).textContent || '' }));
+        ok(post.verdict === (expectOk ? 'Correct' : 'Not this one'), `${q.id}: graded "${post.verdict}" for picks ${pickPos} (correct ${right})`);
+        ok(JSON.stringify(post.right) === JSON.stringify(right), `${q.id}: marked ${post.right} as right, key says ${right}`);
+        ok(post.dis && post.whys === 4 && post.know === 1 && post.cards === q.know.length, `${q.id}: feedback parts ${JSON.stringify(post)}`);
+        ok(post.knowOpen === !expectOk, `${q.id}: knowledge open=${post.knowOpen} but answer ok=${expectOk}`);
+        ok(post.links.every(u => u.startsWith('https://')) && post.src.includes(q.src), `${q.id}: links/src ${post.links} ${post.src}`);
+        expectOk ? graded.right++ : graded.wrong++;
+        await noHScroll(cid + ' fb ' + q.id);
+        if (!shots[nc > 1 ? 'multi' : 'single']) { await p.screenshot({ path: SH + `06-${cid}-` + (nc > 1 ? 'multi-feedback.png' : 'feedback.png'), fullPage: true }); shots[nc > 1 ? 'multi' : 'single'] = true; }
+        if (!expectOk && !shots.wrong) { await p.evaluate(() => document.querySelector('details.know').scrollIntoView()); await p.screenshot({ path: SH + `08-${cid}-knowledge.png` }); shots.wrong = true; }
+        await p.locator('#btn-next').click({ timeout: 5000 });
+      }
+      if (rounds === 1) {
+        await p.click('#btn-copy'); await p.waitForTimeout(300);
+        const clip = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); console.log(`--- clipboard (${cid}) ---\n` + clip + '\n---');
+        ok(new RegExp('^' + prac.results + ', \\d{4}-\\d\\d-\\d\\d\\nScore: \\d+/\\d+\\nMissed:\\n').test(clip), cid + ' copy format');
+      }
+      if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
+    }
+    console.log(`${cid} practice: distinct questions seen: ${seen.size} of ${W} in ${rounds} rounds; ${JSON.stringify(graded)}`);
+    ok(seen.size === W, `not all ${cid} practice questions shown: ${seen.size}`);
+
+    // ================= Part C: each mock paper of this course, sat like the exam
+    for (const mp of DATA.papers.filter(x => x.course === cid && x.kind === 'exam')) {
+      const mpid = mp.id, MKS = mp.marks || 2, full = mp.questions.length * MKS;
+      await p.click('#p-' + mpid); await p.waitForTimeout(150);
+      ok(await p.locator('#m-exam:visible').count() === 1 && await p.locator('#m-mixed:visible').count() === 0, mpid + ' exam home');
+      ok((await p.textContent('#m-exam-sub')).includes(MKS + ' marks each'), `${mpid}: marks per question shown`);
+      if (/m1$/.test(mpid)) { await p.screenshot({ path: SH + `09-${mpid}-home.png`, fullPage: true }); await tapSizes(mpid + ' home'); }
+      await p.click('#m-exam');
+      const qs = mp.questions, plan = []; let expect = 0;
+      for (let i = 0; i < qs.length; i++) {
+        const pre = await shown(), q = qs[i];
+        ok(norm(pre.prompt) === norm(plain(q.prompt)), `${mpid} Q${i + 1} order: ${pre.prompt.slice(0, 40)}`);
+        ok(/one or more may be correct/i.test(pre.hint), `${mpid} exam hint`);
+        ok(!/select all that apply/i.test(pre.prompt), `${q.id} gives away the number of answers`);
+        ok(pre.fb === 0 && pre.marked === 0, `${mpid}: feedback during exam`);
+        const idx = optIndex(q, pre.opts), right = idx.map((k, pos) => q.options[k].c ? pos : -1).filter(x => x >= 0);
+        const nc = right.length; let picks;
+        if (i % 4 === 0) picks = [];                                    // unanswered
+        else if (i % 4 === 1) picks = [[0, 1, 2, 3].find(x => !right.includes(x))]; // wrong
+        else if (i % 4 === 2 && nc > 1) picks = right.slice(0, 1);      // partial: 0 marks
+        else picks = right;                                             // right
+        const good = picks.length === nc && picks.every(x => right.includes(x)); if (good) expect += MKS;
+        for (const pos of picks) await p.locator('.opt').nth(pos).click();
+        if (i === 2) { // selection survives Previous / Next
+          await p.click('#btn-prev'); await p.click('#btn-next');
+          const sel = await p.evaluate(() => [...document.querySelectorAll('.opt')].map((b, j) => b.classList.contains('sel') ? j : -1).filter(j => j >= 0));
+          ok(JSON.stringify(sel) === JSON.stringify([...picks].sort()), `${mpid}: selection lost after Previous: ${sel} vs ${picks}`);
+        }
+        if (i === 3 && /m1$/.test(mpid)) await p.screenshot({ path: SH + `10-${mpid}-question.png` });
+        await noHScroll(mpid + ' q' + (i + 1)); await tapSizes(mpid + ' q' + (i + 1));
+        plan.push(good);
+        await p.click('#btn-next');
+      }
+      ok(await p.locator('#s-end.on').count() === 1, mpid + ' finished');
+      const score = await p.textContent('#end-score');
+      ok(score === `${expect}/${full}`, `${mpid}: score ${score}, expected ${expect}/${full}`);
+      const rev = await p.evaluate(() => ({ n: document.querySelectorAll('details.rev').length, open: document.querySelectorAll('details.rev[open]').length }));
+      ok(rev.n === qs.length && rev.open === plan.filter(g => !g).length, `${mpid}: review ${JSON.stringify(rev)}`);
+      if (/m1$/.test(mpid)) { await p.screenshot({ path: SH + `11-${mpid}-end.png`, fullPage: true }); await noHScroll(mpid + ' end'); await tapSizes(mpid + ' end'); }
+      await p.click('#btn-copy'); await p.waitForTimeout(300);
+      const clip = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); if (/m1$/.test(mpid)) console.log(`--- clipboard (${mpid}) ---\n` + clip + '\n---');
+      ok(new RegExp('^' + mp.results + `, \\d{4}-\\d\\d-\\d\\d\\nScore: ${expect}/${full}\\nMissed:\\n`).test(clip), mpid + ' copy format');
+      await p.click('#btn-home');
+      ok(await p.textContent('#st-mastered') === String(expect), `${mpid}: best score on home`);
+      // practise the missed ones gives instant feedback
+      await p.click('#m-missed'); ok(await p.locator('#s-quiz.on').count() === 1, mpid + ' practise missed');
+      await p.locator('.opt').first().click();
+      if (await p.locator('#btn-next:has-text("Check answer")').count()) await p.click('#btn-next');
+      ok(await p.locator('#s-quiz .verdict').count() === 1, mpid + ' practise missed gives feedback');
+      await p.click('#btn-quit'); if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
+    }
+  }
+  await p.click('#c-db'); await p.click('#p-dbm2'); await p.waitForTimeout(150);
+
   // leaving a paper half-way asks first (dialog accepted) and marks nothing
   await p.click('#m-exam'); await p.locator('.opt').first().click(); await p.click('#btn-quit');
   ok(await p.locator('#s-home.on').count() === 1, 'leave exam');
@@ -213,7 +233,7 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
   ok(await p.locator('#s-home.on, #s-end.on').count() === 1, 'back button leaves quiz');
   if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
   await p.click('#btn-settings'); await p.screenshot({ path: SH + '12-settings.png' }); await tapSizes('settings');
-  ok(/62 \+ 128 \+ 20 \+ 20|25 \+ 37 \+ 128 \+ 20 \+ 20/.test(await p.textContent('#ver')), 'version line: ' + await p.textContent('#ver'));
+  ok((await p.textContent('#ver')).endsWith(DATA.papers.map(x => x.questions.length).join(' + ') + ' questions'), 'version line: ' + await p.textContent('#ver'));
   await p.click('[data-theme-v=dark]'); await p.click('#set-timer'); await p.click('#btn-close-set');
   await p.locator('#m-topics .mode').nth(1).click(); await p.waitForTimeout(1200);
   ok(await p.locator('#q-timer:visible').count() === 1, 'timer visible');

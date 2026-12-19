@@ -1,6 +1,6 @@
 # Sources
 
-Where the knowledge comes from. COM2413 Haskell (the Ch 7 and Basics papers) is first; [ECM2419 Databases](#ecm2419-database-theory-and-design) follows. Every link below was opened on 2026-12-16,
+Where the knowledge comes from. COM2413 Haskell (the Ch 7 and Basics papers) is first; [ECM2419 Databases](#ecm2419-database-theory-and-design) follows, then the Haskell Chapters paper, ECM2414 and ECM2426 (added 2026-12-19, at the end). Every link below was opened on 2026-12-16,
 the anchor was confirmed to exist, and the cited text was checked against what the quiz says.
 
 Two official references:
@@ -261,3 +261,306 @@ Two pages were replaced after opening them. `Participation_constraint` and `Sche
 - M2-13 general constraints: L15 s16
 - M2-15 key-value limits: L20 s12
 - M2-16 indexes: L14 s5-8
+
+# COM2413 Chapters paper (added 2026-12-19)
+
+133 questions, one set per lecture chapter (Ch 1-6, 8, 9, 11-18), written from the 2026/27 lecture slides (`Downloads\functional program notes\1-Introduction.pdf` ... `18-Financial-Applications.pdf`). Ch 7 keeps its own paper; Ch 10 (AI assistants) is not examined. Exam style: 5 options, exactly one correct, every wrong option has a why. Each question's reference card ends with the chapter it comes from.
+
+## How the answers were checked
+
+- **Machine-checked with GHC 9.4.7 (96).** `python src/build.py --ghc` runs `src/hscheck.py`. Every module starts with list-only `length`, `sum`, `foldr`, `elem` ... as the course teaches them. Kinds:
+  - `eval`: GHCi's output must equal the marked option, and no wrong option may print the same.
+  - `type`: the marked type must be exactly as general as GHC's (checked both ways), and no wrong option may be.
+  - `fill`: EVERY option is put in place of `XXXX`; only the marked one may make the example print the expected value.
+  - `only`: every option is put in place of `XXXX`; only the marked one may compile.
+  - `crash` / `err`: the expression must throw at runtime / fail to compile with the stated error.
+- **Self-test.** Every checked question is broken on purpose (a wrong option marked correct, or the crash/error expression replaced); the checker must reject all of them.
+- **Read-checked (37).** Facts from the slides with nothing to run (definitions, Pólya, laziness, parallelism trade-offs, Mu). Listed below with their chapter.
+
+| Question | Chapter source |
+|---|---|
+| H1-01 models of computing | Ch 1 |
+| H1-02 imperative basic action | Ch 1 |
+| H1-03 reasoning | Ch 1 |
+| H1-04 why FP for multiprocessors | Ch 1, Ch 17 |
+| H2-09 Int range | Ch 2 |
+| H3-09 at least two | Ch 3 |
+| H6-01 Polya order | Ch 6 |
+| H6-02 Polya questions | Ch 6 |
+| H6-03 generator role | Ch 6 |
+| H6-06 look back | Ch 6 |
+| H8-10 why higher-order | Ch 8 |
+| H12-01 overloading | Ch 12 |
+| H12-05 constrained instance | Ch 12 |
+| H13-03 monolithic | Ch 13 |
+| H13-08 why fast | Ch 13 |
+| H14-01 definition | Ch 14 |
+| H14-03 not Eratosthenes | Ch 14 |
+| H14-07 sakuro speed | Ch 14 |
+| H15-06 desugar | Ch 15 |
+| H15-09 Monad class | Ch 15 |
+| H16-01 world passing | Ch 16 |
+| H16-04 sticky | Ch 16 |
+| H16-07 life rules | Ch 16 |
+| H16-08 separation | Ch 16 |
+| H17-05 abundance | Ch 17 |
+| H17-06 conservative | Ch 17 |
+| H17-07 granularity | Ch 17 |
+| H17-08 placement | Ch 17 |
+| H17-09 spare capacity | Ch 17 |
+| H18-01 call option | Ch 18 |
+| H18-02 put option | Ch 18 |
+| H18-03 zcb | Ch 18 |
+| H18-04 give | Ch 18 |
+| H18-05 or combinator | Ch 18 |
+| H18-06 combinator advantages | Ch 18 |
+| H18-07 Mu evaluation | Ch 18 |
+| H18-08 Mu recursion | Ch 18 |
+
+# ECM2414 Software Development (added 2026-12-19)
+
+Written from the 2026/27 slides in `Downloads\software dev` (SDLC ... RMI2), the Jan 2023 and Jan 2024 papers and the 2026/27 class test. Past-paper questions are marked in their explanation ("Jan 2023 Q7"). The papers were published without answers; their keys were worked out from the slides, and only questions a slide answers directly are used. Class-test keys are official. Mock marks: 4 per MCQ, from the class test's instructions (not yet confirmed for the exam).
+
+**Machine-checked:** `python src/build.py --java` compiles and runs the Java behind every code question (`src/sd/javacheck.py`) on every option; one coverage question is checked in Python. Without `--java` these are reported as skipped, never as passed.
+
+- Machine-checked: 8 (S1-08, S2-03, S3-03, S3-08, S7-07, S8-06, S9-04, S9-07).
+- Read-checked: 88, listed below with their slides.
+
+## Knowledge-card links (25 pages, all opened on 2026-12-19)
+
+| Card | Slides | Link |
+|---|---|---|
+| Waterfall, prototyping and RAD | SDLC s12-14; class test Q1 | https://en.wikipedia.org/wiki/Waterfall_model |
+| Agile, Scrum and pair programming | SDLC s15-18; class test Q2, Q8 | https://en.wikipedia.org/wiki/Scrum_(software_development) |
+| Static nested and inner classes | Nested classes s8-14; class test Q3, Q9 | https://docs.oracle.com/javase/tutorial/java/javaOO/nested.html |
+| Local and anonymous classes, enums | Nested classes s15-23 | https://docs.oracle.com/javase/tutorial/java/javaOO/anonymousclasses.html |
+| Threads: creating, starting, stopping | Concurrency1 s6-16 | https://docs.oracle.com/javase/tutorial/essential/concurrency/runthread.html |
+| Race conditions and synchronized | Concurrency1 s17-29 | https://docs.oracle.com/javase/tutorial/essential/concurrency/sync.html |
+| Deadlock, starvation, livelock | Concurrency2 s3-7 | https://docs.oracle.com/javase/tutorial/essential/concurrency/liveness.html |
+| wait, notify, sleep, yield, join, Lock | Concurrency2 s8-22 | https://docs.oracle.com/javase/tutorial/essential/concurrency/guardmeth.html |
+| Stale data, atomic variables, volatile, confinement | Concurrency3 s3-15 | https://docs.oracle.com/javase/tutorial/essential/concurrency/atomicvars.html |
+| V-model and levels of testing | Testing s4-14 | https://en.wikipedia.org/wiki/V-model_(software_development) |
+| Static, dynamic, white, black and grey box; coverage | Testing s15-27 | https://en.wikipedia.org/wiki/Code_coverage |
+| Unit tests and JUnit 4 | JUnit s5-19 | https://junit.org/junit4/ |
+| Mock objects, suites, TDD | Test Suites s3-16 | https://en.wikipedia.org/wiki/Mock_object |
+| Version control | VC s4-20 | https://git-scm.com/book/en/v2/Getting-Started-About-Version-Control |
+| Events and listeners | Events s4-15 | https://docs.oracle.com/javase/tutorial/uiswing/events/intro.html |
+| Design patterns: principles and categories | Design Patterns1 s3-6 | https://refactoring.guru/design-patterns/factory-method |
+| Factory and Abstract Factory | Design Patterns1 s14-25 | https://refactoring.guru/design-patterns/abstract-factory |
+| Builder and Singleton | Design Patterns2 s3-19 | https://refactoring.guru/design-patterns/builder |
+| Decorator and Command | Design Patterns3 s3-20; class test Q7 | https://refactoring.guru/design-patterns/decorator |
+| Generics | Generics s2-18; class test Q5 | https://docs.oracle.com/javase/tutorial/java/generics/inheritance.html |
+| Collections | Collections s4-18 | https://docs.oracle.com/javase/tutorial/collections/interfaces/set.html |
+| Reflection | Reflection s2-14 | https://docs.oracle.com/javase/tutorial/reflect/member/ctorInstance.html |
+| TCP, UDP and sockets | Sockets s5-12; class test Q11 | https://docs.oracle.com/javase/tutorial/networking/sockets/readingWriting.html |
+| RMI: components and steps | RMI s2-6 | https://docs.oracle.com/javase/tutorial/rmi/overview.html |
+| RMI architecture and the remote object model | RMI2 s2-9 | https://docs.oracle.com/javase/9/docs/specs/rmi/objmodel.html |
+
+## Read-checked questions (88)
+
+| Question | Slides |
+|---|---|
+| S1-01 waterfall | SDLC s12 |
+| S1-02 when waterfall | SDLC s12; class test Q1 |
+| S1-03 RAD | SDLC s14 |
+| S1-04 prototyping | SDLC s13 |
+| S1-05 Scrum | SDLC s16; class test Q2 |
+| S1-06 navigator | SDLC s17; class test Q8 |
+| S1-07 inner vs static nested | Nested classes s8-12; class test Q3 |
+| S1-09 local classes | Nested classes s15-16 |
+| S1-10 anonymous classes | Nested classes s17-21 |
+| S2-01 threads | Concurrency1 s6-8 |
+| S2-02 race condition | Concurrency1 s17-28 |
+| S2-04 liveness | Concurrency1 s11; Concurrency2 s3-7 |
+| S2-05 starvation | Concurrency2 s5 |
+| S2-06 wait vs sleep | Concurrency2 s15 |
+| S2-07 thread lifecycle | Concurrency2 s16, s23 |
+| S2-08 yield | Concurrency2 s18 |
+| S2-09 notify | Concurrency2 s9-12 |
+| S2-10 Lock interface | Concurrency2 s21-22 |
+| S3-01 thread confinement | Concurrency3 s14 |
+| S3-02 volatile | Concurrency3 s10-11 |
+| S3-04 publishing | Concurrency3 s12-13, s20 |
+| S3-05 V-model unit tests | Testing s4, s7 |
+| S3-06 testing levels | Testing s8-12 |
+| S3-07 white vs black box | Testing s16 |
+| S3-09 static testing | Testing s15 |
+| S4-01 Right-BICEP | JUnit s5-7 |
+| S4-02 good tests | JUnit s8 |
+| S4-03 failing tests | JUnit s14, s18 |
+| S4-04 annotations | JUnit s11, s19; Test Suites s11 |
+| S4-05 when to mock | Test Suites s4 |
+| S4-06 TDD | Test Suites s14-15; class test Q6 |
+| S4-07 categories | Test Suites s12-13 |
+| S4-08 mock steps | Test Suites s4-7 |
+| S5-01 why version control | VC s5, s8 |
+| S5-02 centralised vs distributed | VC s6, s10 |
+| S5-03 VCS good practice | VC s20 |
+| S5-04 strict locking | VC s17 |
+| S5-05 merging | VC s13-16 |
+| S5-06 polling vs events | Events s5 |
+| S5-07 delegation model | Events s9 |
+| S5-08 listeners | Events s9, s12-13 |
+| S5-09 notification signature | Events s13, s15 |
+| S7-01 design patterns | Design Patterns1 s4-5 |
+| S7-02 creational | Design Patterns1 s6 |
+| S7-03 factory vs abstract factory | Design Patterns1 s25 |
+| S7-04 builder | Design Patterns2 s12-13 |
+| S7-05 singleton | Design Patterns2 s14-15; class test Q4 |
+| S7-06 factory roles | Design Patterns1 s20 |
+| S7-08 factory vs builder | Design Patterns2 s12 |
+| S8-01 decorator features | Design Patterns3 s8-16; class test Q7 |
+| S8-02 decorators | Design Patterns3 s16 |
+| S8-03 structural | Design Patterns1 s6 |
+| S8-04 command roles | Design Patterns3 s17-19 |
+| S8-05 generics advantages | Generics s3; class test Q5 |
+| S8-07 type erasure | Generics s15-16 |
+| S8-08 generic types | Generics s7-14 |
+| S9-01 set bulk operations | Collections s5-7 |
+| S9-02 set implementations | Collections s8 |
+| S9-03 queue methods | Collections s14-15 |
+| S9-05 what reflection can do | Reflection s2, s13 |
+| S9-06 getFields | Reflection s6 |
+| S9-08 newInstance | Reflection s9 |
+| S10-01 TCP | Sockets s5 |
+| S10-02 TCP and UDP | Sockets s5-6 |
+| S10-03 socket steps | Sockets s9; class test Q11 |
+| S10-04 ports | Sockets s7-8 |
+| S10-05 RMI application | RMI s2 |
+| S10-06 RMI components | RMI s4 |
+| S10-07 remote service steps | RMI s6 |
+| S10-08 remote interface | RMI s5, s10 |
+| S11-01 RMI layers | RMI2 s7 |
+| S11-02 passing references | RMI2 s8 |
+| S11-03 copy or reference | RMI2 s9 |
+| S11-04 stubs | RMI2 s7, s11 |
+| S11-05 class loaders | RMI2 s3 |
+| S11-06 dynamic code loading | RMI2 s2 |
+| SM1-01 V-model drawbacks | Testing s14 |
+| SM1-02 anonymous classes | Nested classes s17-21 |
+| SM1-03 volatile vs atomic | Concurrency3 s5-11 |
+| SM1-04 mock objects | Test Suites s3-4 |
+| SM1-05 abstract factory | Design Patterns1 s21-25 |
+| SM1-06 remote vs local | RMI2 s9 |
+| SM2-01 agile advantages | SDLC s18 |
+| SM2-02 deadlock | Concurrency2 s3-4 |
+| SM2-03 JUnit lifecycle | JUnit s19 |
+| SM2-04 decorator roles | Design Patterns3 s9-18 |
+| SM2-05 heap pollution | Generics s17-18 |
+| SM2-06 server sockets | Sockets s7-8, s12 |
+
+# ECM2426 Network and Computer Security (added 2026-12-19)
+
+A recall and calculation drill: the real exam is written (4 × 25 marks, no MCQs). Written from the 2026 handouts in `Downloads\security` (H01-H20, chapters 05-06), the Jan 2023 paper with commentary and the Jan 2024 paper. **The week-4 hashing / signatures / PKI slides are missing from that folder**, so those questions follow the past papers and standard definitions.
+
+**Machine-checked:** numeric answers (PIN and repeated-attempt probabilities, RBAC compositions, Bell-LaPadula dominance and access, XOR, Vigenère, Feistel, RSA key/encrypt/decrypt/homomorphism, key counts, DAST likelihoods) are computed in Python on every option.
+
+- Machine-checked: 16 (SC1-06, SC1-07, SC1-10, SC1-11, SC1-13, SC1-14, SC2-02, SC2-05, SC2-07, SC2-10, SC2-11, SC2-12, SC2-13, SC2-16, SC4-31, SC4-32).
+- Read-checked: 83, listed below with their slides.
+
+## Knowledge-card links (14 pages, all opened on 2026-12-19)
+
+| Card | Slides | Link |
+|---|---|---|
+| CIA and authentication | H01; H03 part 1 | https://en.wikipedia.org/wiki/Information_security |
+| Access control: matrix, DAC, RBAC | H03 part 2 | https://en.wikipedia.org/wiki/Role-based_access_control |
+| MAC and Bell-LaPadula | H03 part 2 | https://en.wikipedia.org/wiki/Bell%E2%80%93LaPadula_model |
+| Classical ciphers and the one-time pad | H04 | https://en.wikipedia.org/wiki/One-time_pad |
+| Feistel, DES, AES and modes | H05 | https://en.wikipedia.org/wiki/Feistel_cipher |
+| RSA | H06 | https://en.wikipedia.org/wiki/RSA_cryptosystem |
+| Hashes, signatures, certificates | Jan 2023/2024 papers (week-4 slides missing) | https://en.wikipedia.org/wiki/Cryptographic_hash_function |
+| Protocol design and attacks | Ch05 | https://en.wikipedia.org/wiki/Needham%E2%80%93Schroeder_protocol |
+| AnB, Dolev-Yao and OFMC | Ch06 | https://en.wikipedia.org/wiki/Dolev%E2%80%93Yao_model |
+| Software security, SDL and secure design | H13 | https://cwe.mitre.org/about/index.html |
+| Threat modelling and STRIDE | H14 | https://en.wikipedia.org/wiki/STRIDE_model |
+| Injection and access-control flaws | H15-16 | https://owasp.org/Top10/2025/A05_2025-Injection/ |
+| SAST, DAST and fuzzing | H17-18 | https://en.wikipedia.org/wiki/Fuzzing |
+| Supply chain, AI and disclosure | H19-20 | https://en.wikipedia.org/wiki/Coordinated_vulnerability_disclosure |
+
+## Read-checked questions (83)
+
+| Question | Slides |
+|---|---|
+| SC1-01 integrity | H01 |
+| SC1-02 lockout | H01; Jan 2023 Q1 |
+| SC1-03 authentication | H03 part 1 |
+| SC1-04 two-factor | H03 part 1 |
+| SC1-05 biometrics | H03 part 1 |
+| SC1-08 Unix permissions | H03 part 2 |
+| SC1-09 DAC | H03 part 2 |
+| SC1-12 RH direction | H03 part 2 |
+| SC1-15 why no write down | H03 part 2 |
+| SC1-16 privacy | H01; H03 part 1 |
+| SC1-17 break-glass | H03 part 2 |
+| SC1-18 MAC vs DAC | H03 part 2 |
+| SC2-01 OTP conditions | H04 |
+| SC2-03 key reuse | H04 |
+| SC2-04 OTP integrity | H04 |
+| SC2-06 transposition | H04 |
+| SC2-08 DES and AES | H05 |
+| SC2-09 ECB | H05 |
+| SC2-14 encrypt for Bob | H06 |
+| SC2-15 sign | H06 |
+| SC2-17 collision resistance | Jan 2023/2024 papers |
+| SC2-18 password storage | Jan 2023 paper; H15-16 |
+| SC2-19 HTTPS padlock | Jan 2024 paper |
+| SC2-20 certificate | Jan 2023/2024 papers |
+| SC2-21 substitution | H04 |
+| SC3-01 intruder | Ch05 |
+| SC3-02 nonce | Ch05 |
+| SC3-03 Lowe's fix | Ch05 |
+| SC3-04 Denning-Sacco | Ch05 |
+| SC3-05 AnB goals | Ch06 |
+| SC3-06 minimal knowledge | Ch06 |
+| SC3-07 DecSym | Ch06 |
+| SC3-08 OpenSig | Ch06 |
+| SC3-09 OFMC results | Ch06 |
+| SC3-10 reflection | Ch05 |
+| SC3-11 type flaw | Ch05 |
+| SC3-12 Diffie-Hellman | Ch05 |
+| SC3-13 Rice | Ch06 |
+| SC3-14 infinite state | Ch06 |
+| SC3-15 OFMC trace | Ch06 |
+| SC3-16 PKI limits | Ch05 |
+| SC3-17 Abadi-Needham | Ch05 |
+| SC3-18 binding names | Ch05 |
+| SC4-01 CWE CVE CVSS | H13 |
+| SC4-02 weakness vs vulnerability | H13 |
+| SC4-03 SDL design phase | H13 |
+| SC4-04 shift left | H13 |
+| SC4-05 good requirement | H13 |
+| SC4-06 design principles | H13 |
+| SC4-07 complete mediation | H13; H15-16 |
+| SC4-08 STRIDE spoofing | H14 |
+| SC4-09 STRIDE repudiation | H14 |
+| SC4-10 STRIDE mapping | H14 |
+| SC4-11 risk treatment | H14 |
+| SC4-12 trust boundary | H14 |
+| SC4-13 defence in depth | H13 |
+| SC4-14 threat modelling output | H14 |
+| SC4-15 SQLi fix | H15-16 |
+| SC4-16 payloads | H15-16; Jan 2024 Q4 |
+| SC4-17 int can't inject | H15-16; Jan 2023 Q4(d) |
+| SC4-18 stored XSS | H15-16 |
+| SC4-19 IDOR | H15-16 |
+| SC4-20 path traversal | H15-16 |
+| SC4-21 SSRF | H15-16 |
+| SC4-22 client-side price | H15-16 |
+| SC4-23 reset tokens | H15-16 |
+| SC4-24 fail open | H15-16 |
+| SC4-25 pickle | H15-16 |
+| SC4-26 debug in production | H15-16 |
+| SC4-27 code review method | H15-16; Jan 2023 commentary |
+| SC4-28 logging | H15-16 |
+| SC4-29 SAST branch | H17-18 |
+| SC4-30 false positives | H17-18 |
+| SC4-33 fuzzing kinds | H17-18 |
+| SC4-34 sanitisers | H17-18 |
+| SC4-35 testing risks | H17-18 |
+| SC4-36 SCA | H15-16 |
+| SC4-37 slopsquatting | H19 |
+| SC4-38 AI agents | H19 |
+| SC4-39 CVD | H20 |
+| SC4-40 markets | H20 |
+| SC4-41 SDL response | H20 |
+| SC4-42 deny-list | H17-18; Jan 2024 Q4 |

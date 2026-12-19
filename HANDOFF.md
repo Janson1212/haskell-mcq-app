@@ -3,6 +3,15 @@
 Written 2026-12-16. It was first written for the session that added a second course, and was updated after that course was added.
 Read this whole file before touching anything. It describes what exists and what has been verified.
 
+**Update, 2026-12-19: three more banks.**
+- **Haskell Chapters paper** (`src/chapters.py`, 133 questions, Ch 1-6, 8, 9, 11-18, one topic button per chapter). Checked by `src/hscheck.py` under `--ghc`: `eval`, `type`, `fill` (every option tried in the gap), `only` (only the answer compiles), `crash`, `err`, plus a self-test that breaks every checked question. 96 checked, 37 read-checked.
+- **ECM2414 Software Development** (`src/sd/`, course id `sd`): weekly paper `sdw` (84, with past-paper questions) and mocks `sdm1`/`sdm2` (6 each, **4 marks** per question: papers can now set `marks`, read by `MK()` in the template). Java checks in `src/sd/javacheck.py` run only with `--java`.
+- **ECM2426 Security** (`src/sec/`, course id `sec`): one practice paper `sect` (99, topics Q1, Q2, Q3, Q4A-C), with Python checks for the numeric answers.
+- `validate_mcq()` in `build.py` applies `validate_db`'s rules to any later MCQ course; knowledge-card keys are prefixed per course (`sd-`, `sec-`) and must be unique.
+- Template: rich text and topic labels now apply to every non-Haskell course (`course !== "hs"`); new tone lines for the new tag families.
+- `tools/e2e-test.js` now walks every question in every paper and sits all four mocks with each paper's marks. Its second-tap check dispatches the click on the option (a forced coordinate click could hit the dock and press "See results" on long questions).
+- Local Windows setup used: GHC 9.4.7 via ghcup in `C:\ghcup\bin`, JDK 17, Playwright installed outside the repo (set `NODE_PATH`).
+
 **Update, 2026-12-16: ECM2419 Database Theory and Design added.** The app is now **Revision Quiz**, with a course switch (Haskell / Databases) above the paper tabs.
 - Papers, topics, results headers and method text are all data-driven (`COURSES`, `HS_META`, `DB_META` in `src/build.py`). Nothing in the template names a paper any more.
 - The Databases banks live in `src/db/` and have their own format and checker (section 3b).

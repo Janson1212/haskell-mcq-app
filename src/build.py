@@ -12,10 +12,19 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "db"))
 from bank import BANK  # noqa: E402
 from basics import BASICS  # noqa: E402
+from chapters import CHAPTERS  # noqa: E402
+import hscheck  # noqa: E402
 from weekly_a import WEEK_A  # noqa: E402
 from weekly_b import WEEK_B  # noqa: E402
 from mock import MOCK1, MOCK2  # noqa: E402
 from know import KNOW  # noqa: E402
+from sd.weekly import SD_WEEKLY  # noqa: E402
+from sd.mock import SD_MOCK1, SD_MOCK2  # noqa: E402
+from sd.know import SD_KNOW  # noqa: E402
+from sec.topics import SEC_BANK  # noqa: E402
+from sec.know import SEC_KNOW  # noqa: E402
+
+JAVA = "--java" in sys.argv  # run the ECM2414 Java checks (needs javac and java on PATH)
 
 KEY = "ch7-lady-claude"
 WEEKLY = WEEK_A + WEEK_B
@@ -24,6 +33,8 @@ DB_PAPERS = (("dbw", WEEKLY), ("dbm1", MOCK1), ("dbm2", MOCK2))
 COURSES = [
     {"id": "hs", "label": "Haskell", "short": "COM2413", "sub": "COM2413 · Functional Programming"},
     {"id": "db", "label": "Databases", "short": "ECM2419", "sub": "ECM2419 · Database Theory and Design"},
+    {"id": "sd", "label": "Software Dev", "short": "ECM2414", "sub": "ECM2414 · Software Development"},
+    {"id": "sec", "label": "Security", "short": "ECM2426", "sub": "ECM2426 · Network and Computer Security"},
 ]
 
 # Haskell paper settings: copied unchanged from the template they used to live in.
@@ -62,6 +73,38 @@ HS_META = {
                 ]),
 }
 
+CH_TOPICS = [  # topic code, button title, button line, chip
+    ["C1", "Ch 1", "Introduction", "Ch 1 · Intro"],
+    ["C2", "Ch 2", "Basics", "Ch 2 · Basics"],
+    ["C3", "Ch 3", "Lists", "Ch 3 · Lists"],
+    ["C4", "Ch 4", "List comprehensions", "Ch 4 · Comprehensions"],
+    ["C5", "Ch 5", "Tuples", "Ch 5 · Tuples"],
+    ["C6", "Ch 6", "A design pattern", "Ch 6 · Design pattern"],
+    ["C8", "Ch 8", "Higher-order functions", "Ch 8 · Higher-order"],
+    ["C9", "Ch 9", "Conditionals", "Ch 9 · Conditionals"],
+    ["C11", "Ch 11", "Data types", "Ch 11 · Data types"],
+    ["C12", "Ch 12", "Type classes", "Ch 12 · Type classes"],
+    ["C13", "Ch 13", "Arrays", "Ch 13 · Arrays"],
+    ["C14", "Ch 14", "Lazy evaluation", "Ch 14 · Laziness"],
+    ["C15", "Ch 15", "Monads", "Ch 15 · Monads"],
+    ["C16", "Ch 16", "The IO monad", "Ch 16 · IO"],
+    ["C17", "Ch 17", "Parallelism", "Ch 17 · Parallelism"],
+    ["C18", "Ch 18", "Financial applications", "Ch 18 · Finance"],
+]
+HS_META["chapters"] = dict(course="hs", kind="practice", tab="Chapters", tabsub="Ch 1–18",
+    kicker="Paper · Chapters", title="Chapter by chapter",
+    blurb="{n} questions, one exam-style MCQ set per lecture (Ch 7 has its own paper). Rounds of ten.",
+    topics=CH_TOPICS, results="COM2413 chapters quiz", endsub="Chapters", method="How to trace an expression",
+    weak=[],
+    steps=[
+ "Find what is asked for: a value, a type, or the line that makes it work.",
+ "Function application binds tightest: <code>f x + 1</code> is <code>(f x) + 1</code>.",
+ "Unfold one step at a time: rewrite the call with the matching equation, then repeat.",
+ "Patterns and guards are tried top to bottom; the first match wins.",
+ "Lazy evaluation: only what the result needs is ever computed.",
+ "For a fill-in, try each option in the gap and run the example by hand."
+    ])
+
 WEEKS = [  # topic code, button title, button line, chip
     ["W1", "Week 1", "L01–02 · Intro, DBMS", "W1 · Intro"],
     ["W2", "Week 2", "L03–04 · Architecture, ER", "W2 · Architecture, ER"],
@@ -90,16 +133,69 @@ DB_META = {
 for m in DB_META.values():
     m.update(explainLabel="Explanation", tagsLabel="By topic", method="", steps=[], weak=[])
 
+SD_WEEKS = [
+    ["W1", "Week 1", "SDLC · nested classes", "W1 · SDLC, nested"],
+    ["W2", "Week 2", "Concurrency I and II", "W2 · Threads"],
+    ["W3", "Week 3", "Concurrency III · testing", "W3 · Data, testing"],
+    ["W4", "Week 4", "JUnit · mocks · TDD", "W4 · Unit testing"],
+    ["W5", "Week 5", "Version control · events", "W5 · VCS, events"],
+    ["W7", "Week 7", "Patterns I and II", "W7 · Patterns I-II"],
+    ["W8", "Week 8", "Patterns III · generics", "W8 · Patterns III, generics"],
+    ["W9", "Week 9", "Collections · reflection", "W9 · Collections, reflection"],
+    ["W10", "Week 10", "Sockets · RMI I", "W10 · Sockets, RMI"],
+    ["W11", "Week 11", "RMI II", "W11 · RMI II"],
+]
+SD_MOCK_BLURB = ("2027 Section A format: {n} questions. Some have more than one correct answer, and you need all of them "
+                 "for the marks. 4 marks each, as the class test says (not yet confirmed for the exam). Marked at the end.")
+SD_META = {
+    "sdw": dict(course="sd", kind="practice", tab="Weekly", tabsub="by week", kicker="ECM2414 · Weekly practice",
+                title="Week by week", blurb="{n} questions, week by week, with real 2023/2024 exam questions mixed in. Rounds of ten.",
+                topics=SD_WEEKS, results="ECM2414 weekly quiz", endsub="Weekly"),
+    "sdm1": dict(course="sd", kind="exam", tab="Mock 1", tabsub="6 × 4 marks", kicker="ECM2414 · Mock paper",
+                 title="Mock paper 1", blurb=SD_MOCK_BLURB, topics=[["SM1", "Mock 1", "", "Mock 1"]], marks=4,
+                 results="ECM2414 Mock 1 quiz", endsub="Mock 1"),
+    "sdm2": dict(course="sd", kind="exam", tab="Mock 2", tabsub="6 × 4 marks", kicker="ECM2414 · Mock paper",
+                 title="Mock paper 2", blurb=SD_MOCK_BLURB, topics=[["SM2", "Mock 2", "", "Mock 2"]], marks=4,
+                 results="ECM2414 Mock 2 quiz", endsub="Mock 2"),
+}
+for m in SD_META.values():
+    m.update(explainLabel="Explanation", tagsLabel="By topic", method="", steps=[], weak=[])
+SD_PAPERS = (("sdw", SD_WEEKLY), ("sdm1", SD_MOCK1), ("sdm2", SD_MOCK2))
+
+SEC_META = {
+    "sect": dict(course="sec", kind="practice", tab="Topics", tabsub="by exam question", kicker="ECM2426 · Recall drill",
+                 title="Facts and calculations",
+                 blurb="{n} questions on the facts, definitions and small calculations behind the written exam "
+                       "(the real paper has no multiple choice). Rounds of ten.",
+                 topics=[["Q1", "Q1", "Access control", "Q1 · Access control"],
+                         ["Q2", "Q2", "Cryptography", "Q2 · Cryptography"],
+                         ["Q3", "Q3", "Security protocols", "Q3 · Protocols"],
+                         ["Q4A", "Q4 design", "SDL, principles, STRIDE", "Q4 · Secure design"],
+                         ["Q4B", "Q4 flaws", "Injection, access control, OWASP", "Q4 · Vulnerabilities"],
+                         ["Q4C", "Q4 testing", "SAST, DAST, supply chain, AI", "Q4 · Testing and beyond"]],
+                 results="ECM2426 recall quiz", endsub="Topics"),
+}
+for m in SEC_META.values():
+    m.update(explainLabel="Explanation", tagsLabel="By topic", method="", steps=[], weak=[])
+SEC_PAPERS = (("sect", SEC_BANK),)
+
 
 # ------------------------------------------------------------------ Haskell (unchanged)
 def validate():
     ids = set()
-    for q in BANK + BASICS:
+    chapter_topics = {t[0] for t in CH_TOPICS}
+    for q in BANK + BASICS + CHAPTERS:
         assert q["id"] not in ids, q["id"]
         ids.add(q["id"])
-        assert q["topic"] in ("7.1", "7.2", "B.1", "B.2"), q["id"]
+        assert q["topic"] in ("7.1", "7.2", "B.1", "B.2") or (q["id"].startswith("H") and q["topic"] in chapter_topics), q["id"]
         if q["id"].startswith("B"):
             assert q.get("prompt") and q.get("ref") and q.get("check"), q["id"]
+        if q["id"].startswith("H"):
+            assert q.get("prompt") and q.get("ref") and "check" in q and q["tags"], q["id"]
+            for s in [q["prompt"], q["explain"], q["ref"]] + [w for _, w in q["options"][1:]]:
+                assert s.count("`") == 0, f"{q['id']}: no backticks in chapter prose (infix code would break the renderer)"
+            if q.get("kind") == "text":
+                assert all(t.count("`") == 0 for t, _ in q["options"]), q["id"]
         assert len(q["options"]) == 5, q["id"]
         texts = [t for t, _ in q["options"]]
         assert len(set(texts)) == 5, f"duplicate option in {q['id']}"
@@ -109,6 +205,10 @@ def validate():
         assert q["explain"], q["id"]
     assert len(BANK) == 25, len(BANK)
     assert len(BASICS) >= 30, len(BASICS)
+    per = {}
+    for q in CHAPTERS:
+        per[q["topic"]] = per.get(q["topic"], 0) + 1
+    assert all(per.get(t[0], 0) >= 5 for t in CH_TOPICS), per
 
 
 # ------------------------------------------------------------------ Databases
@@ -131,7 +231,7 @@ def stray_star(s):
 
 
 def validate_db():
-    ids = {q["id"] for q in BANK + BASICS}
+    ids = {q["id"] for q in BANK + BASICS + CHAPTERS}
     for pid, bank in DB_PAPERS:
         topics = {t[0] for t in DB_META[pid]["topics"]}
         for q in bank:
@@ -169,12 +269,55 @@ def validate_db():
     return weeks
 
 
+def validate_mcq(papers, meta, know, ids, mock_size):
+    """validate_db's rules for any later MCQ course. Returns {paper: {topic: count}}."""
+    counts = {}
+    for pid, bank in papers:
+        m = meta[pid]
+        topics = {t[0] for t in m["topics"]}
+        counts[pid] = {}
+        for q in bank:
+            i = q["id"]
+            assert i not in ids, f"duplicate id {i}"
+            ids.add(i)
+            assert q["topic"] in topics, (i, q["topic"])
+            counts[pid][q["topic"]] = counts[pid].get(q["topic"], 0) + 1
+            assert q["prompt"] and q["explain"] and q["src"] and q["name"] and q["tags"], i
+            assert len(q["options"]) == 4, i
+            assert len({t for t, _ in q["options"]}) == 4, f"{i}: duplicate option"
+            assert all(w for _, w in q["options"]), f"{i}: option without a why"
+            assert q["ans"] and sorted(set(q["ans"])) == sorted(q["ans"]) and all(0 <= a < 4 for a in q["ans"]), i
+            assert len(q["ans"]) < 4, f"{i}: every option correct"
+            assert q["know"] and all(k in know for k in q["know"]), f"{i}: unknown knowledge card {q['know']}"
+            for x in _strings(q):
+                assert x.count("`") % 2 == 0, f"{i}: unbalanced backticks in {x[:50]!r}"
+                assert "``" not in x, f"{i}: nested or empty backticks"
+            for x in [q["prompt"], q["explain"]] + [y for o in q["options"] for y in o]:
+                assert not stray_star(x), f"{i}: unescaped * outside code in {x[:60]!r}"
+            assert "\\*" not in q["name"] + q.get("code", ""), f"{i}: name and code are shown as typed"
+            says_multi = "Select all that apply" in q["prompt"]
+            if m["kind"] == "practice":
+                assert says_multi == (len(q["ans"]) > 1), f"{i}: 'Select all that apply' must appear exactly on multi-answer questions"
+            else:
+                assert not says_multi, f"{i}: a mock question must not reveal how many answers are correct"
+                assert len(bank) == mock_size, (pid, len(bank))
+        if m["kind"] == "practice":
+            assert all(counts[pid].get(t[0], 0) >= 5 for t in m["topics"]), counts[pid]
+    for k, c in know.items():
+        assert c["title"] and c["body"] and c["src"] and c["url"].startswith("https://"), k
+        assert c["body"].replace("\\*", "").count("`") % 2 == 0, k
+        assert not stray_star(c["body"]), f"knowledge card {k}: unescaped *"
+    return counts
+
+
 def run_checks(questions):
     """Run every check on every option. Returns (checked, read_only, problems)."""
     checked, read_only, problems = 0, [], []
     for q in questions:
         if not q.get("check"):
             read_only.append(q["id"]); continue
+        if getattr(q["check"], "java", False) and not JAVA:
+            SKIPPED.append(q["id"]); continue
         checked += 1
         got = []
         for k, (t, _) in enumerate(q["options"]):
@@ -186,6 +329,20 @@ def run_checks(questions):
         if got != sorted(q["ans"]):
             problems.append(f"{q['id']}: check accepts options {got}, answer key says {sorted(q['ans'])}")
     return checked, read_only, problems
+
+
+SKIPPED = []  # Java-checked questions skipped because --java was not given
+
+
+def self_test_keys(questions):
+    """Every machine-checked question with a wrong answer key must be caught."""
+    broken = [dict(q, id=q["id"] + "/key", ans=[(q["ans"][0] + 1) % 4]) for q in questions
+              if q.get("check") and (JAVA or not getattr(q["check"], "java", False))]
+    _, _, problems = run_checks(broken)
+    caught = {p.split(":")[0].split(" option")[0] for p in problems}
+    missed = [b["id"] for b in broken if b["id"] not in caught]
+    assert not missed, f"self-test: the checker did NOT catch {missed}"
+    return len(broken)
 
 
 def self_test():
@@ -352,17 +509,25 @@ def pack_db(q):
 
 def site(url):
     host = urlparse(url).netloc
-    return {"en.wikipedia.org": "Wikipedia", "dev.mysql.com": "MySQL 8.0 manual"}.get(host, host)
+    return {"en.wikipedia.org": "Wikipedia", "dev.mysql.com": "MySQL 8.0 manual", "docs.oracle.com": "Oracle Java docs",
+            "refactoring.guru": "Refactoring.Guru", "junit.org": "JUnit", "git-scm.com": "Pro Git",
+            "owasp.org": "OWASP", "cwe.mitre.org": "MITRE CWE"}.get(host, host)
 
 
 def build():
     rng = random.Random(7)
     papers = []
-    for pid, bank in (("ch7", BANK), ("basics", BASICS)):
+    for pid, bank in (("ch7", BANK), ("basics", BASICS), ("chapters", CHAPTERS)):
         papers.append(dict(HS_META[pid], id=pid, questions=[pack(q, rng) for q in bank]))
     for pid, bank in DB_PAPERS:
         papers.append(dict(DB_META[pid], id=pid, questions=[pack_db(q) for q in bank]))
-    know = {k: dict(c, site=site(c["url"])) for k, c in KNOW.items()}
+    for pid, bank in SD_PAPERS:
+        papers.append(dict(SD_META[pid], id=pid, questions=[pack_db(q) for q in bank]))
+    for pid, bank in SEC_PAPERS:
+        papers.append(dict(SEC_META[pid], id=pid, questions=[pack_db(q) for q in bank]))
+    assert not (set(KNOW) & set(SD_KNOW) or set(KNOW) & set(SEC_KNOW) or set(SD_KNOW) & set(SEC_KNOW)), \
+        "knowledge card keys must be unique across courses"
+    know = {k: dict(c, site=site(c["url"])) for k, c in {**KNOW, **SD_KNOW, **SEC_KNOW}.items()}
     payload = encode({"courses": COURSES, "papers": papers, "know": know})
     tpl = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
     swt = open(os.path.join(HERE, "sw.js"), encoding="utf-8").read()
@@ -379,7 +544,7 @@ def build():
 
 if __name__ == "__main__":
     validate()
-    print("  Haskell bank structure OK (25 + %d questions, 5 options each, one answer, every wrong option has a why)" % len(BASICS))
+    print("  Haskell bank structure OK (25 + %d + %d questions, 5 options each, one answer, every wrong option has a why)" % (len(BASICS), len(CHAPTERS)))
     weeks = validate_db()
     print("  Databases structure OK: %d weekly (%s) + 20 + 20 mock, %d knowledge cards"
           % (len(WEEKLY), ", ".join(f"{w} {n}" for w, n in weeks.items()), len(KNOW)))
@@ -390,7 +555,34 @@ if __name__ == "__main__":
     print(f"  {checked} Databases questions machine-checked on every option: all agree with the answer key")
     print(f"  {len(read_only)} checked by reading the slides (listed in SOURCES.md)")
     print(f"  checker self-test: all {self_test()} deliberately broken questions were caught")
+    ids = {q["id"] for _, b in DB_PAPERS for q in b} | {q["id"] for q in BANK + BASICS + CHAPTERS}
+    sd_counts = validate_mcq(SD_PAPERS, SD_META, SD_KNOW, ids, mock_size=6)
+    print("  ECM2414 structure OK: %d weekly (%s) + 6 + 6 mock, %d knowledge cards"
+          % (len(SD_WEEKLY), ", ".join(f"{w} {n}" for w, n in sd_counts["sdw"].items()), len(SD_KNOW)))
+    all_sd = SD_WEEKLY + SD_MOCK1 + SD_MOCK2
+    SKIPPED.clear()
+    checked, read_only, problems = run_checks(all_sd)
+    if problems:
+        sys.exit("ECM2414 check FAILED:\n  " + "\n  ".join(problems))
+    print(f"  {checked} ECM2414 questions machine-checked on every option ({'Java checks ran' if JAVA else str(len(SKIPPED)) + ' Java checks SKIPPED: add --java'}); "
+          f"{len(read_only)} checked by reading the slides")
+    print(f"  ECM2414 checker self-test: all {self_test_keys(all_sd)} deliberately broken keys were caught")
+    sec_counts = validate_mcq(SEC_PAPERS, SEC_META, SEC_KNOW, ids, mock_size=0)
+    print("  ECM2426 structure OK: %d questions (%s), %d knowledge cards"
+          % (len(SEC_BANK), ", ".join(f"{t} {n}" for t, n in sec_counts["sect"].items()), len(SEC_KNOW)))
+    checked, read_only, problems = run_checks(SEC_BANK)
+    if problems:
+        sys.exit("ECM2426 check FAILED:\n  " + "\n  ".join(problems))
+    print(f"  {checked} ECM2426 questions machine-checked on every option; {len(read_only)} checked by reading the handouts")
+    print(f"  ECM2426 checker self-test: all {self_test_keys(SEC_BANK)} deliberately broken keys were caught")
     if "--ghc" in sys.argv:
         ghc_check()
         basics_check()
+        checked, read_only, bad = hscheck.run(CHAPTERS)
+        if bad:
+            sys.exit(f"{len(bad)} chapters question(s) failed the GHC check: {bad}")
+        print(f"  {checked} chapters questions verified with GHC on every option; {len(read_only)} checked by reading the slides")
+        n, missed = hscheck.self_test(CHAPTERS)
+        assert not missed, f"chapters self-test: the checker did NOT catch {missed}"
+        print(f"  chapters checker self-test: all {n} deliberately broken questions were caught")
     build()
