@@ -278,6 +278,21 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
   white-space:pre-wrap;overflow-wrap:anywhere}
 .fc-ans code{background:var(--card)}
 .fc-src{font-size:13px;color:var(--ink-3);margin:12px 0 0}
+/* ---------- My weeks: tick units, pick questions / cards / both ---------- */
+.papers button.wide{grid-column:1/-1}
+.papers button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.units{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.unit{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:76px;padding:10px 34px 10px 12px;
+  text-align:left;cursor:pointer;background:var(--card);border:1.5px solid var(--rule);border-radius:12px;box-shadow:var(--shadow)}
+.unit b{font-size:16px;font-weight:600}
+.unit span{font-size:13px;line-height:1.3;color:var(--ink-3)}
+.unit small{font-size:12px;color:var(--ink-3)}
+.unit::after{content:"";position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--ink-3)}
+.unit[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.unit[aria-pressed=true]::after{content:"✓";background:var(--accent);border-color:var(--accent);color:var(--accent-ink);
+  font:700 13px/18px var(--sans);text-align:center}
+.setrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.setrow .btn{min-height:48px;font-size:15px}
 @media (min-width:600px){ body{font-size:19px} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;scroll-behavior:auto!important} }
 </style>
@@ -300,6 +315,15 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
       <div class="kicker" id="home-kicker">Paper · Chapter 7</div>
       <h2 id="home-title">Most general types</h2>
       <p id="home-blurb"></p>
+    </div>
+    <div id="set-box" hidden>
+      <h3 class="sec" id="set-h">Weeks you've studied</h3>
+      <div class="units" id="set-units" role="group" aria-labelledby="set-h"></div>
+      <div class="setrow"><button class="btn ghost" id="set-all">Tick all</button><button class="btn ghost" id="set-none">Clear</button></div>
+      <h3 class="sec" id="set-mix-h">Practise with</h3>
+      <div class="papers three" id="set-mix" role="group" aria-labelledby="set-mix-h" style="margin-top:0">
+        <button data-mix="q" aria-pressed="false">Questions<small id="set-nq">0</small></button><button data-mix="c" aria-pressed="false">Cards<small id="set-nc">0</small></button><button data-mix="b" aria-pressed="true">Both<small id="set-nb">0</small></button>
+      </div>
     </div>
     <div class="stats" aria-label="Your progress">
       <div class="stat"><b id="st-mastered">0</b><span id="st-l1">mastered</span></div>
@@ -440,6 +464,31 @@ function topicCfg(q){ var t=PP[q.paper].topics; for(var i=0;i<t.length;i++) if(t
 function papersOf(c){ return DATA.papers.filter(function(p){return p.course===c;}); }
 var ROUND=10, TIME_LIMIT=90, VERSION="__VERSION__", LETTERS="ABCDE";
 function MK(pid){ return PP[pid].marks||2; }  // marks per question in an exam paper
+
+/* ---------- My weeks: a set paper owns no questions; it gathers them from its sources by unit ---------- */
+function isSet(pid){ return !!PP[pid] && PP[pid].kind==="set"; }
+function unitOf(sp,q){ return (sp.unitOf&&sp.unitOf[q.topic])||q.topic; }
+function unitCfg(sp,u){ for(var i=0;i<sp.topics.length;i++) if(sp.topics[i][0]===u) return sp.topics[i]; return [u,u,"",u]; }
+function setCfg(c){ var all=S.settings.sets||(S.settings.sets={}); return all[c]||(all[c]={units:[],mix:"b"}); }
+function setItems(pid,mix,units){   // every question / card of the ticked units, in source order
+  var sp=PP[pid], cfg=setCfg(sp.course), want={}, out=[];
+  mix=mix||cfg.mix; (units||cfg.units).forEach(function(u){want[u]=1;});
+  sp.sources.forEach(function(sid){
+    var cards=PP[sid].kind==="cards";
+    if(cards?mix==="q":mix==="c") return;
+    QS[sid].forEach(function(q){ if(want[unitOf(sp,q)]) out.push(q); });
+  });
+  return out;
+}
+function setSplit(ids){   // a "Both" round: 16 items, half questions and half cards, topped up from the other kind
+  var qs=ids.filter(function(id){return !BY_ID[id].card;}), cs=ids.filter(function(id){return BY_ID[id].card;});
+  var nq=Math.min(qs.length,Math.max(8,16-cs.length));
+  return {qs:qs,cs:cs,nq:nq,nc:Math.min(cs.length,16-nq)};
+}
+function roundSize(){
+  if(isSet(PAPER)){ var m=setCfg(COURSE).mix; return m==="q"?ROUND:m==="c"?20:16; }
+  return PP[PAPER].round||ROUND;   // flashcard decks use rounds of 20
+}
 
 var TONE={
   right:["Passed. Naturally.","Correct. I expected no less.","Quite right. Next.","Clean work.","Precisely so.","Well read."],
@@ -615,7 +664,10 @@ function orderDueFirst(ids){
   return due.concat(rest);
 }
 function buildRound(mode){
-  var all=BANK.map(function(q){return q.id;}), n=PP[PAPER].round||ROUND;   // flashcard decks use rounds of 20
+  var all=BANK.map(function(q){return q.id;}), n=roundSize();
+  if(mode==="mixed" && isSet(PAPER) && setCfg(COURSE).mix==="b"){
+    var sp=setSplit(all); return orderDueFirst(weightedPick(sp.qs,sp.nq).concat(weightedPick(sp.cs,sp.nc)));
+  }
   if(mode==="mixed") return orderDueFirst(weightedPick(all,n));
   if(mode.indexOf("topic:")===0){ var t=mode.slice(6); return shuffle(weightedPick(all.filter(function(id){return BY_ID[id].topic===t;}),n)); }
   if(mode==="missed"){ var p=pendingIds(); return orderDueFirst(p.length>n?weightedPick(p,n):p); }
@@ -624,6 +676,7 @@ function buildRound(mode){
 var MODE_LABEL={"mixed":"Mixed","missed":"Missed only","retry":"Retry missed","exam":"Full paper"};
 function modeLabel(m,paper){
   var cards=PP[paper].kind==="cards";
+  if(isSet(paper)) return {"mixed":"Mixed round","missed":"Missed only","retry":"Retry missed"}[m]||"";
   if(m.indexOf("topic:")===0){ var t=m.slice(6), tp=PP[paper].topics.filter(function(x){return x[0]===t;})[0]; return tp&&(PP[paper].course!=="hs"||cards)?tp[1]:("Topic "+t); }
   if(cards) return {"mixed":"Study","missed":"Again pile","retry":"Retry Again cards"}[m]||"";
   return MODE_LABEL[m]||"";
@@ -634,7 +687,7 @@ var R=null, timerId=null;
 function startRound(mode,ids){
   ids=ids||buildRound(mode);
   if(!ids.length){ return; }
-  R={mode:mode,exam:false,card:!!BY_ID[ids[0]].card,paper:BY_ID[ids[0]].paper,ids:ids,i:0,answers:[],shown:null,cur:[]};
+  R={mode:mode,exam:false,paper:isSet(PAPER)?PAPER:BY_ID[ids[0]].paper,ids:ids,i:0,answers:[],shown:null,cur:[]};
   try{ history.pushState({s:"quiz"},""); }catch(e){}
   show("s-quiz"); renderQ();
 }
@@ -730,8 +783,9 @@ function renderCard(q){
   $("q-bar").style.width=(R.i/n*100)+"%";
   $("btn-prev").hidden=true; $("btn-next").disabled=false; $("btn-next").textContent="Show answer"; $("q-dock").hidden=false;
 }
+function onCard(){ return !!(R && !R.exam && BY_ID[R.ids[R.i]].card); }   // per item: a My-weeks round mixes cards and questions
 function flipCard(){
-  if(!R||!R.card||R.flip) return;
+  if(!onCard()||R.flip) return;
   var q=BY_ID[R.ids[R.i]], back=document.createElement("div");
   R.flip=true;
   $("fc-flip").disabled=true; $("fc-tap").hidden=true;
@@ -748,7 +802,7 @@ function flipCard(){
   },60);
 }
 function gradeCard(ok){
-  if(!R||!R.card||!R.flip||R.answers.length>R.i) return;
+  if(!onCard()||!R.flip||R.answers.length>R.i) return;
   var q=BY_ID[R.ids[R.i]];
   R.answers.push({id:q.id,ok:ok,timeout:false});
   record(q.id,ok); save();
@@ -874,7 +928,7 @@ function answer(chosen,timeout){
 
 function next(){
   if(!R) return;
-  if(R.card){ if(!R.flip) flipCard(); else gradeCard(true); return; }   // Show answer, then Got it
+  if(onCard()){ if(!R.flip) flipCard(); else gradeCard(true); return; }   // Show answer, then Got it
   if(R.exam){
     if(R.i+1<R.ids.length){ R.i++; renderQ(); window.scrollTo(0,0); return; }
     var empty=R.sel.filter(function(s){return !s.length;}).length;
@@ -886,7 +940,7 @@ function next(){
   else endRound();
 }
 function prev(){
-  if(R&&R.card){ gradeCard(false); return; }   // Again
+  if(onCard()){ gradeCard(false); return; }   // Again
   if(R&&R.exam&&R.i>0){ R.i--; renderQ(); window.scrollTo(0,0); }
 }
 function finishExam(){
@@ -913,8 +967,9 @@ function endRound(){
   if(!R) return;
   if(!R.answers.length){ R=null; goHome(); return; }
   var a=R.answers, exam=R.exam, score=a.filter(function(x){return x.ok;}).length, n=a.length;
-  var tags={}, tagOrder=[];
-  a.forEach(function(x){ BY_ID[x.id].tags.forEach(function(t){ if(!tags[t]){tags[t]={r:0,n:0};tagOrder.push(t);} tags[t].n++; if(x.ok) tags[t].r++; }); });
+  var tags={}, tagOrder=[], sp=isSet(R.paper)?PP[R.paper]:null;
+  var tagsOf=function(q){ return sp?[unitCfg(sp,unitOf(sp,q))[3]]:q.tags; };   // My weeks: one row per ticked unit
+  a.forEach(function(x){ tagsOf(BY_ID[x.id]).forEach(function(t){ if(!tags[t]){tags[t]={r:0,n:0};tagOrder.push(t);} tags[t].n++; if(x.ok) tags[t].r++; }); });
   var missed=a.filter(function(x){return !x.ok;}).map(function(x){return x.id;});
   LAST={mode:R.mode,paper:R.paper,exam:exam,score:exam?score*MK(R.paper):score,n:exam?n*MK(R.paper):n,missed:missed,tags:tags,tagOrder:tagOrder,date:today()};
   R=null;
@@ -980,7 +1035,7 @@ function copyResults(){
 function goHome(){ R=null; stopTimer(); renderHome(); show("s-home"); }
 function setPaper(id){
   if(!PP[id]) id="ch7";
-  PAPER=id; BANK=QS[id]; COURSE=PP[id].course;
+  PAPER=id; COURSE=PP[id].course; BANK=isSet(id)?setItems(id):QS[id];
   S.settings.lastPaper=S.settings.lastPaper||{};
   if(S.settings.paper!==id || S.settings.lastPaper[COURSE]!==id){ S.settings.paper=id; S.settings.lastPaper[COURSE]=id; save(); }
 }
@@ -990,7 +1045,7 @@ function setCourse(c){
 }
 function tabsHTML(list,cur,prefix){
   return list.map(function(x){
-    return '<button role="tab" id="'+prefix+x.id+'" aria-selected="'+(x.id===cur)+'">'+esc(x.tab||x.label)+'<small>'+esc(x.tabsub||x.short||"")+'</small></button>';
+    return '<button role="tab" id="'+prefix+x.id+'"'+(x.kind==="set"?' class="wide"':'')+' aria-selected="'+(x.id===cur)+'">'+esc(x.tab||x.label)+'<small>'+esc(x.tabsub||x.short||"")+'</small></button>';
   }).join("");
 }
 function renderHome(){
@@ -998,12 +1053,14 @@ function renderHome(){
   $("home-sub").textContent=CC[COURSE].sub;
   var cs=$("courses"); cs.innerHTML=tabsHTML(DATA.courses,COURSE,"c-");
   cs.querySelectorAll("button").forEach(function(b){ b.onclick=function(){ setCourse(b.id.slice(2)); renderHome(); }; });
-  var ps=$("papers"), list=papersOf(COURSE); ps.innerHTML=tabsHTML(list,PAPER,"p-"); ps.classList.toggle("three",list.length===3);
+  var ps=$("papers"), list=papersOf(COURSE); ps.innerHTML=tabsHTML(list,PAPER,"p-");
+  ps.classList.toggle("three",list.filter(function(x){return x.kind!=="set";}).length===3);
   ps.querySelectorAll("button").forEach(function(b){ b.onclick=function(){ setPaper(b.id.slice(2)); renderHome(); }; });
   $("home-kicker").textContent=p.kicker; $("home-title").textContent=p.title; $("home-blurb").textContent=p.blurb.replace("{n}",BANK.length);
   var pend=pendingIds().length, mastered=BANK.filter(function(q){return isMastered(q.id);}).length;
-  $("m-exam").hidden=!exam; $("m-mixed").hidden=exam; $("m-topics").hidden=exam;
-  $("m-missed").disabled=!pend;
+  var set=isSet(PAPER);
+  $("m-exam").hidden=!exam; $("m-mixed").hidden=exam; $("m-topics").hidden=exam||set; $("set-box").hidden=!set;
+  $("m-missed").disabled=!pend; $("m-mixed").disabled=false;
   if(exam){
     var e=S.exams[PAPER], full=BANK.length*MK(PAPER);
     $("st-mastered").textContent=e?e.best:"–"; $("st-l1").textContent="best /"+full;
@@ -1022,13 +1079,16 @@ function renderHome(){
     $("st-streak").textContent=streak; $("st-l3").textContent="day streak";
     $("st-line").textContent=seen?("Seen "+seen+" of "+BANK.length+" · "+mastered+(cards?" known (Got it twice in a row)":" mastered (right twice in a row)"))
       :(cards?"Not started yet. Study gives you unseen cards first.":"Not started yet. Mixed mode is a good first round.");
-    $("st-bar").style.width=(mastered/BANK.length*100)+"%";
+    if(set) $("st-line").textContent=!BANK.length?("Tick the "+p.unit+"s you've studied to begin."):
+      ("Seen "+seen+" of "+BANK.length+" in your "+plural(setCfg(COURSE).units.length,p.unit)+" · "+mastered+" mastered (right or Got it twice in a row)");
+    $("st-bar").style.width=(BANK.length?mastered/BANK.length*100:0)+"%";
     var th="";
-    p.topics.forEach(function(t){ th+='<button class="mode" id="m-t-'+esc(t[0])+'" data-topic="'+esc(t[0])+'"><span class="mt"><b>'+esc(t[1])+'</b><span>'+esc(t[2])+'</span></span></button>'; });
+    if(!set) p.topics.forEach(function(t){ th+='<button class="mode" id="m-t-'+esc(t[0])+'" data-topic="'+esc(t[0])+'"><span class="mt"><b>'+esc(t[1])+'</b><span>'+esc(t[2])+'</span></span></button>'; });
     $("m-topics").innerHTML=th;
     $("m-topics").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ startRound("topic:"+b.getAttribute("data-topic")); }; });
     var due=BANK.filter(function(q){return dueScore(q.id)>0;}).length;
-    if(cards){
+    if(set) renderSet(p,pend);
+    else if(cards){
       $("m-mixed-b").textContent="Study";
       $("m-mixed-sub").textContent=n+" cards, "+(due?due+" to relearn first":"unseen and shaky ones first");
       $("m-missed-b").textContent="Again pile";
@@ -1043,6 +1103,37 @@ function renderHome(){
   if(memOnly) showMemNotice();
 }
 function showMemNotice(){ $("mem-notice").hidden=false; }
+function plural(n,w){ return n+" "+w+(n===1?"":"s"); }
+function renderSet(p,pend){   // the My-weeks picker: one toggle per unit, then Questions / Cards / Both
+  var cfg=setCfg(COURSE), on={}, cnt={}, U=p.unit;
+  cfg.units.forEach(function(u){on[u]=1;});
+  $("set-h").textContent=U.charAt(0).toUpperCase()+U.slice(1)+"s you've studied";
+  setItems(PAPER,"b",p.topics.map(function(t){return t[0];})).forEach(function(q){
+    var c=cnt[unitOf(p,q)]||(cnt[unitOf(p,q)]={q:0,c:0}); if(q.card) c.c++; else c.q++;
+  });
+  $("set-units").innerHTML=p.topics.map(function(t){
+    var c=cnt[t[0]]||{q:0,c:0};
+    return '<button class="unit" type="button" data-unit="'+esc(t[0])+'" aria-pressed="'+!!on[t[0]]+'"><b>'+esc(t[1])+'</b><span>'+esc(t[2])+'</span>'+
+           '<small>'+c.q+' questions · '+c.c+' cards</small></button>';
+  }).join("");
+  $("set-units").querySelectorAll(".unit").forEach(function(b){ b.onclick=function(){
+    var u=b.getAttribute("data-unit"), was=cfg.units.indexOf(u)>=0;
+    cfg.units=p.topics.map(function(t){return t[0];}).filter(function(x){ return x===u?!was:cfg.units.indexOf(x)>=0; });
+    changeSet();
+  }; });
+  var nq=setItems(PAPER,"q").length, nc=setItems(PAPER,"c").length;
+  $("set-nq").textContent=nq; $("set-nc").textContent=nc; $("set-nb").textContent=nq+nc;
+  $("set-mix").querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed",String(b.getAttribute("data-mix")===cfg.mix)); });
+  var k=plural(cfg.units.length,U), sub;
+  if(!BANK.length) sub="Tick at least one "+U+" first";
+  else if(cfg.mix==="q") sub=Math.min(ROUND,nq)+" questions from your "+k;
+  else if(cfg.mix==="c") sub=Math.min(20,nc)+" cards from your "+k;
+  else { var sp=setSplit(BANK.map(function(q){return q.id;})); sub=sp.nq+" questions + "+sp.nc+" cards, shuffled together"; }
+  $("m-mixed-b").textContent="Start a round"; $("m-mixed-sub").textContent=sub; $("m-mixed").disabled=!BANK.length;
+  $("m-missed-b").textContent="Missed only";
+  $("m-missed-sub").textContent=pend?(pend+" to clear in your "+k+". Twice right in a row clears one."):"Nothing to clear in these "+U+"s";
+}
+function changeSet(){ save(); BANK=setItems(PAPER); renderHome(); }
 
 /* ---------- settings ---------- */
 function applyTheme(){
@@ -1064,6 +1155,9 @@ function closeSheet(){ $("sheet").hidden=true; $("btn-settings").focus(); }
 $("m-mixed").onclick=function(){startRound("mixed");};
 $("m-exam").onclick=startExam;
 $("m-missed").onclick=function(){startRound("missed");};
+$("set-all").onclick=function(){ setCfg(COURSE).units=PP[PAPER].topics.map(function(t){return t[0];}); changeSet(); };
+$("set-none").onclick=function(){ setCfg(COURSE).units=[]; changeSet(); };
+$("set-mix").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ setCfg(COURSE).mix=b.getAttribute("data-mix"); changeSet(); }; });
 $("btn-next").onclick=next;
 $("btn-prev").onclick=prev;
 $("btn-quit").onclick=leaveRound;
@@ -1087,7 +1181,7 @@ document.addEventListener("keydown",function(e){
 window.addEventListener("popstate",function(){ if($("s-quiz").classList.contains("on")) leaveRound(); });
 window.addEventListener("resize",markOverflow);
 if(window.matchMedia){ try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme); }catch(e){} }
-$("ver").textContent="Version "+VERSION+" · "+DATA.papers.map(function(p){return p.questions.length;}).join(" + ")+" questions";
+$("ver").textContent="Version "+VERSION+" · "+DATA.papers.filter(function(p){return p.kind!=="set";}).map(function(p){return p.questions.length;}).join(" + ")+" questions";
 
 setPaper(S.settings.paper||"ch7"); applyTheme(); renderHome();
 if(memOnly) showMemNotice();

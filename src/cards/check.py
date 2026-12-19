@@ -27,6 +27,17 @@ main key idea ideas happen happens happened case cases
 describe describes described define defines defined definition fact facts show shows shown
 stands stand type types complete
 """.split())
+# Added 2026-12-19 with the clarity rewrite: words that only frame a question or name its subject area
+# ("In Java, ...", "What are the steps, in order?", "...and what is the trade-off?"). They carry no fact.
+# Fact-carrying words (not, only, all, same, both, every, never, must...) are still checked.
+STOP |= set("""
+java haskell sql pattern patterns step steps order benefit benefits drawback drawbacks advantage disadvantage
+trade off strength weakness mechanism checklist differ compute written refer require requires instead
+course lecture slides card exactly actually really
+database databases model models modelling diagram relational algebra operator clause rule condition column
+commands planning problem matter many system systems levels properties
+arithmetic list lists function functions code terms much form declaration gets comprehension
+""".split())
 
 
 def words(s):

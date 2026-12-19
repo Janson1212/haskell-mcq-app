@@ -24,6 +24,7 @@ from sd.know import SD_KNOW  # noqa: E402
 from sec.topics import SEC_BANK  # noqa: E402
 from sec.know import SEC_KNOW  # noqa: E402
 from cards.check import unsupported, number  # noqa: E402
+from cards.clarity import problems as clarity, gloss_text  # noqa: E402
 from cards.hs import HS_CARDS  # noqa: E402
 from cards.db import DB_CARDS  # noqa: E402
 from cards.sd import SD_CARDS  # noqa: E402
@@ -204,6 +205,46 @@ for m in CARD_META.values():
              blurb=CARD_BLURB.replace("{how}", m.pop("how")), endsub="Cards", explainLabel="", tagsLabel="By topic",
              method="", steps=[], weak=[])
 CARD_DECKS = (("hsf", number(HS_CARDS)), ("dbf", number(DB_CARDS)), ("sdf", number(SD_CARDS)), ("secf", number(SEC_CARDS)))
+
+# ------------------------------------------------------------------ "My weeks": questions and cards from the units you tick
+# A set paper owns no questions. The app gathers them from `sources` (practice papers and the deck, never the mocks),
+# so progress is shared with the other tabs. `unitOf` maps a source topic onto a unit (Ch 7 paper -> C7, basics -> Prelude).
+SET_META = {
+    "hss": dict(course="hs", topics=HS_CARD_TOPICS, sources=["chapters", "ch7", "basics", "hsf"],
+                unitOf={"7.1": "C7", "7.2": "C7", "B.1": "PB", "B.2": "PB"}, tab="My chapters", unit="chapter",
+                results="COM2413 chosen chapters", kicker="COM2413 · Your chapters"),
+    "dbs": dict(course="db", topics=WEEKS, sources=["dbw", "dbf"], unitOf={}, tab="My weeks", unit="week",
+                results="ECM2419 chosen weeks", kicker="ECM2419 · Your weeks"),
+    "sds": dict(course="sd", topics=SD_WEEKS, sources=["sdw", "sdf"], unitOf={}, tab="My weeks", unit="week",
+                results="ECM2414 chosen weeks", kicker="ECM2414 · Your weeks"),
+    "secs": dict(course="sec", topics=SEC_META["sect"]["topics"], sources=["sect", "secf"], unitOf={}, tab="My topics",
+                 unit="topic", results="ECM2426 chosen topics", kicker="ECM2426 · Your topics"),
+}
+for m in SET_META.values():
+    m.update(kind="set", tabsub="questions + cards", title=f"Only the {m['unit']}s you've studied",
+             blurb=f"Tick the {m['unit']}s you've covered, then practise questions, flashcards or both from those {m['unit']}s only. "
+                   "Progress is shared with the other tabs; the mock papers stay in their own tabs.",
+             endsub=m["tab"], explainLabel="", tagsLabel=f"By {m['unit']}", method="", steps=[], weak=[])
+
+
+def validate_sets(papers):
+    """Every source exists in the same course and is not a mock; every source item lands in a unit;
+    every unit has something to practise. Returns {set id: (questions, cards)}."""
+    by_id, out = {p["id"]: p for p in papers}, {}
+    for sid, m in SET_META.items():
+        units, used, nq, nc = {t[0] for t in m["topics"]}, set(), 0, 0
+        for src in m["sources"]:
+            p = by_id[src]
+            assert p["course"] == m["course"] and p["kind"] in ("practice", "cards"), f"{sid}: bad source {src}"
+            for q in p["questions"]:
+                u = m["unitOf"].get(q["topic"], q["topic"])
+                assert u in units, f"{sid}: {q['id']} topic {q['topic']} is not a unit"
+                used.add(u)
+                nc += p["kind"] == "cards"
+                nq += p["kind"] != "cards"
+        assert used == units, f"{sid}: units with nothing to practise: {sorted(units - used)}"
+        out[sid] = (nq, nc)
+    return out
 COURSE_KNOW = {"db": KNOW, "sd": SD_KNOW, "sec": SEC_KNOW}
 HS_BY_ID = {q["id"]: q for q in BANK + BASICS + CHAPTERS}
 HS_STEPS = {"steps-" + k: m for k, m in HS_META.items()}
@@ -247,14 +288,17 @@ def validate_cards(ids):
             else:
                 assert c["src"] in COURSE_KNOW[course], f"{i}: unknown knowledge card {c['src']}"
             assert c["front"].strip() and c["back"].strip(), i
-            assert len(c["front"]) <= 170 and len(c["back"]) <= 300, f"{i}: too long for a flashcard ({len(c['front'])}/{len(c['back'])})"
+            assert len(c["front"]) <= 200 and len(c["back"]) <= 420, f"{i}: too long for a flashcard ({len(c['front'])}/{len(c['back'])})"
+            unclear = clarity(c)
+            if unclear:
+                problems.append(f"{i} {c['front'][:50]!r}: UNCLEAR: {'; '.join(unclear)}")
             assert c["front"] not in fronts, f"{i}: duplicate front in {pid}"
             fronts.add(c["front"])
             for s in (c["front"], c["back"]):
                 assert s.count("`") % 2 == 0 and "``" not in s, f"{i}: unbalanced or nested backticks"
                 if course != "hs":
                     assert not stray_star(s), f"{i}: unescaped * outside code in {s[:60]!r}"
-            miss = unsupported(c, card_source(course, c["src"])[0])
+            miss = unsupported(c, card_source(course, c["src"])[0] + " " + gloss_text(c))   # + full names of its acronyms
             if miss:
                 problems.append(f"{i} [{c['src']}] {c['front'][:50]!r}: not in its source: {', '.join(miss)}")
         assert all(counts[pid].get(t[0], 0) >= 3 for t in m["topics"]), f"{pid}: a topic has fewer than 3 cards: {counts[pid]}"
@@ -262,7 +306,8 @@ def validate_cards(ids):
             unused = set(COURSE_KNOW[course]) - {c["src"] for c in deck}
             assert not unused, f"{pid}: knowledge cards with no flashcard: {sorted(unused)}"
     if problems:
-        sys.exit("Flashcard word check FAILED (a card says something its source does not):\n  " + "\n  ".join(problems))
+        sys.exit(f"Flashcard check FAILED ({len(problems)} problems: a card says something its source does not, or is unclear):\n  "
+                 + "\n  ".join(problems))
     return counts
 
 
@@ -277,6 +322,13 @@ def self_test_cards():
             if not unsupported(bad, card_source(course, c["src"])[0]):
                 missed.append(c["id"])
     assert not missed, f"card self-test: the word check did NOT catch {missed}"
+    # the clarity check: a bare label, a fragment answer and an unexplained acronym must each be caught on every card
+    for _, deck in CARD_DECKS:
+        for c in deck:
+            for bad in (dict(c, front="STRIDE?"), dict(c, back="m1 ⊕ m2."), dict(c, back=c["back"] + " See the QZX rules.")):
+                if not clarity(bad):
+                    missed.append(c["id"])
+    assert not missed, f"card self-test: the clarity check did NOT catch {missed}"
     return n
 
 
@@ -637,6 +689,11 @@ def build():
         m = CARD_META[pid]
         chips = {t[0]: t[3] for t in m["topics"]}
         papers.append(dict(m, id=pid, questions=[pack_card(c, m["course"], chips) for c in deck]))
+    set_counts = validate_sets(papers)
+    for sid, m in SET_META.items():  # after the decks, so "My weeks" is the last tab of each course
+        papers.append(dict(m, id=sid, questions=[]))
+    print("  My-weeks tabs OK: " + "; ".join(f"{sid} {q} questions + {c} cards" for sid, (q, c) in set_counts.items()) +
+          "; every item lands in a unit, every unit has something to practise")
     assert not (set(KNOW) & set(SD_KNOW) or set(KNOW) & set(SEC_KNOW) or set(SD_KNOW) & set(SEC_KNOW)), \
         "knowledge card keys must be unique across courses"
     know = {k: dict(c, site=site(c["url"])) for k, c in {**KNOW, **SD_KNOW, **SEC_KNOW}.items()}
@@ -689,8 +746,10 @@ if __name__ == "__main__":
     print(f"  ECM2426 checker self-test: all {self_test_keys(SEC_BANK)} deliberately broken keys were caught")
     card_counts = validate_cards(ids)
     print("  Flashcards OK: " + "; ".join(f"{pid} {sum(c.values())} ({len(c)} topics)" for pid, c in card_counts.items()) +
-          f"; every knowledge card has a flashcard; every card's words are in its source")
-    print(f"  flashcard self-test: all {self_test_cards()} cards with a planted fact were caught")
+          f"; every knowledge card has a flashcard; every card's words are in its source; every card is clear "
+          "(a real question, a full answer, every acronym spelled out)")
+    print(f"  flashcard self-test: all {self_test_cards()} cards with a planted fact, a bare label, a fragment answer "
+          "and an unexplained acronym were caught")
     if "--ghc" in sys.argv:
         ghc_check()
         basics_check()

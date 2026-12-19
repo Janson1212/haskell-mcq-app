@@ -579,3 +579,33 @@ How the cards were checked:
 4. **Read by hand:** a word check cannot see a fact turned round using words the source also uses, so every card was read against its source. That reading caught one card ("a greedy thread keeps the resource"), which was reworded to the slide's meaning.
 
 The Security caveat above applies to the cards too: the hashing, signature and PKI cards follow the past papers, because the week-4 slides are missing.
+
+## Clarity rewrite (2026-12-19, later)
+
+Cards such as "DAC vs RBAC?" (answer: a formula) and "How should passwords be stored?" (store them how, and why?) could not be understood without the course in your head. Cards come up in random order, so each one must stand on its own.
+
+- **Clarity check, run on every build** (`src/cards/clarity.py`): a front has at least 6 words and says what kind of answer is wanted; a back has at least 8 words, so it is an answer and not a fragment; every acronym on a card is spelled out **on that same card**. A capitalised term the check doesn't know fails the build until it is added to the glossary or to the list of plain words (SQL keywords, proper names such as RSA and ANSI-SPARC). The self-test plants a bare label, a fragment answer and an unknown acronym on every card, and must catch all three on all 403.
+- **Before the rewrite**, the check failed 200 of 403 cards (Haskell 40, Databases 72, Software Dev 46, Security 42). **After**, it fails none. 302 cards got new text. Card ids are unchanged (checked against the previous commit), so saved progress stays attached.
+- **Knowledge cards rewritten in plain language** (all 14 Security cards; additions to the Software Dev and Databases cards). The additions explain facts the cards already stated. The word check still holds every flashcard to its knowledge card, so the knowledge cards and the MCQ feedback became clearer too.
+- **Question-framing words** ("Java", "pattern", "steps", "in order", "database", "relational algebra"...) were added to the word check's allowed list in `src/cards/check.py`. They name the subject or shape of a question and carry no fact. Fact-carrying words ("not", "only", "all", "same", "both", "every", "never", "must") are still checked.
+
+### Flashcard glossary (52 acronyms)
+
+`GLOSS` in `src/cards/clarity.py` holds names only (what the letters stand for). A card may use the words of its acronyms' full names on top of its own source. Most are standard textbook names, and the knowledge-card pages above use them: Role-based access control (DAC, MAC, RBAC), ACID, CAP theorem (CAP, BASE), Standard RAID levels, Database normalization (1NF to BCNF), Two-phase locking, Feistel cipher / RSA pages (DES, AES), Needham–Schroeder protocol (NSPK), STRIDE model, CWE about page (CWE, CVE). These pages were **not** reopened for the rewrite.
+
+Opened and checked for the rewrite (2026-12-19):
+- OFMC = **Open-source Fixed-point Model Checker**: Mödersheim & Viganò, "The Open-Source Fixed-Point Model Checker for Symbolic Analysis of Security Protocols", FOSAD 2009 ([researchr](https://researchr.org/publication/ModersheimV09-0/authors), [author's PDF](https://www.imm.dtu.dk/~samo/ofmc-fosad.pdf)). It succeeded the older "On-the-Fly Model Checker" of the same initials.
+
+### New explanations in the Security knowledge cards, and where they were checked
+| Added explanation | Page opened 2026-12-19 | Result |
+|---|---|---|
+| Store passwords salted and slowly hashed (Argon2id, bcrypt), never in plain text; a salt is a unique random value per password; a slow hash makes each guess expensive | [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) | confirmed |
+| Reflected cross-site scripting (XSS) comes back in the response to a crafted request; stored XSS is saved on the server and shown to other users | [OWASP: Cross Site Scripting](https://owasp.org/www-community/attacks/xss/) | confirmed |
+| CWE-22 path traversal = reaching files outside the intended folder | [CWE-22](https://cwe.mitre.org/data/definitions/22.html) | confirmed |
+| CWE-918 Server-Side Request Forgery (SSRF) = making the server send requests the attacker chooses | [CWE-918](https://cwe.mitre.org/data/definitions/918.html) | confirmed |
+| IDOR (CWE-639): the server must still check authorisation | [CWE-639](https://cwe.mitre.org/data/definitions/639.html) | confirmed. "Random IDs don't fix it" is **not** on that page: it comes from the course handout (H15-16) and was on the original card. |
+| A nonce is a fresh random number, used once (stops replays) | [Cryptographic nonce](https://en.wikipedia.org/wiki/Cryptographic_nonce) | confirmed |
+| AI assistants hallucinate package names; attackers can register those names | [Slopsquatting](https://en.wikipedia.org/wiki/Slopsquatting) | confirmed. The first draft said "with malicious code"; the page doesn't say that, so it was removed. |
+| Two-factor = two different categories: know (password), have (phone/token), are (fingerprint) | [Multi-factor authentication](https://en.wikipedia.org/wiki/Multi-factor_authentication) | confirmed |
+
+Other additions are restatements of facts the cards already had: worked examples such as "100 users need 4,950 keys" and "Secret {Army} does not dominate Confidential {Navy}", one-line meanings of the five secure design principles and of the AnB channel arrows, and the trust-boundary example. Read-checked only.

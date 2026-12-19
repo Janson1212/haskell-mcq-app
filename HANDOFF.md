@@ -3,6 +3,19 @@
 Written 2026-12-16. It was first written for the session that added a second course, and was updated after that course was added.
 Read this whole file before touching anything. It describes what exists and what has been verified.
 
+**Update, 2026-12-19 (night): flashcard clarity.** `src/cards/clarity.py` runs on every build:
+- **The rules:** a front is a real question (at least 6 words), a back is a real answer (at least 8 words), and every acronym is spelled out on the same card. Acronyms come from `GLOSS`; proper names and SQL keywords are listed in `PLAIN`. An unknown capitalised term fails the build.
+- **The word check:** it also accepts the words of a card's acronyms' full names (`gloss_text`). Question-framing words are allowed in `check.py`.
+- **What changed:** 302 cards were reworded, and their ids are unchanged. The Security knowledge cards were rewritten in plain language, and the Software Dev and Databases ones extended.
+- **Card length limits:** a front may be up to 200 characters and a back up to 420.
+- **To write a new card:** run the build. It lists every unclear card and every word with no source behind it.
+
+**Update, 2026-12-19 (evening): My weeks.** Each course has a last, full-width tab (papers `hss`, `dbs`, `sds`, `secs`, `kind="set"`).
+- `SET_META` in `build.py`: a set paper owns **no questions**. It lists `sources` (the practice papers and the deck, never a mock) and `unitOf`, which maps a source topic onto a unit (Haskell: `7.1`/`7.2` → `C7`, `B.1`/`B.2` → `PB`). Its `topics` are the units. `validate_sets()` checks the sources and that every item lands in a unit; it was tested by breaking it four ways.
+- Template: `setItems()` gathers the ticked units' items; for a set paper, `BANK` is that pool, so stats, Mixed and Missed only work unchanged. `setSplit()` makes a "Both" round of 16 (8 + 8, topped up from the other kind). Cards and questions mix in one round, so card handling asks `onCard()` per item (there is no `R.card` any more). The end screen breaks down by unit.
+- Ticks and mix live in `S.settings.sets[course] = {units, mix}`. The storage key is unchanged.
+- `tools/e2e-test.js` Part F ticks units in every course and checks each round's counts, that nothing comes from an unticked unit, the end breakdown, copy format, reload and Missed only.
+
 **Update, 2026-12-19 (later): flashcards.** Every course now has a **Cards** tab (papers `hsf`, `dbf`, `sdf`, `secf`, `kind="cards"`, rounds of 20).
 - Decks live in `src/cards/`. Each card is `C(topic, source, front, back)`, and its id is `F-<source>-<n>`. To keep progress attached to the cards, add new cards at the end of their source's group.
 - `build.py` `validate_cards()` checks:

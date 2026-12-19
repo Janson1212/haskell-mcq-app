@@ -48,7 +48,7 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
   await p.screenshot({ path: SH + '01-home-haskell.png', fullPage: true }); await noHScroll('home'); await tapSizes('home');
 
   // ================= Part A: every Haskell paper (Ch 7, basics, chapters), every question
-  const HS = DATA.papers.filter(x => x.course === 'hs' && x.kind !== 'cards'); let firstShot = true, seen, rounds;
+  const HS = DATA.papers.filter(x => x.course === 'hs' && x.kind !== 'cards' && x.kind !== 'set'); let firstShot = true, seen, rounds;
   for (const hp of HS) {
     await p.click('#c-hs'); await p.click('#p-' + hp.id); await p.waitForTimeout(150);
     ok(await p.locator('#m-topics .mode').count() === hp.topics.length, `${hp.id}: ${hp.topics.length} topic buttons`);
@@ -291,6 +291,88 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
     }
   }
 
+  // ================= Part F: "My weeks": tick some units; mixed / questions-only / cards-only rounds stay inside them
+  const unitOf = (sp, q) => (sp.unitOf && sp.unitOf[q.topic]) || q.topic;
+  for (const [cid, pick] of [['sd', ['W1', 'W3']], ['db', ['W7']], ['hs', ['C7', 'PB']], ['sec', ['Q2']]]) {
+    const sp = DATA.papers.find(x => x.course === cid && x.kind === 'set');
+    ok(!!sp, cid + ': has a My-weeks paper'); if (!sp) continue;
+    ok(sp.questions.length === 0, sp.id + ': owns no questions (it reuses the other tabs)');
+    const items = sp.sources.flatMap(id => PAPERS[id].questions.map(q => ({ q, card: PAPERS[id].kind === 'cards', unit: unitOf(sp, q) })));
+    ok(items.every(x => sp.topics.some(t => t[0] === x.unit)), sp.id + ': every source item maps to a unit');
+    ok(sp.sources.every(id => PAPERS[id].kind !== 'exam'), sp.id + ': mocks are not sources');
+    const want = items.filter(x => pick.includes(x.unit)), nQ = want.filter(x => !x.card).length, nC = want.filter(x => x.card).length;
+    const cardsBy = new Map(items.filter(x => x.card).map(x => [norm(cardText(cid, x.q.front)), x]));
+    const qPapers = sp.sources.filter(id => PAPERS[id].kind !== 'cards');
+    await p.click('#c-' + cid); await p.click('#p-' + sp.id); await p.waitForTimeout(150);
+    ok(await p.locator('#set-box:visible').count() === 1 && await p.locator('#m-topics:visible').count() === 0, sp.id + ': picker shown, topic buttons hidden');
+    ok(await p.locator('#set-units .unit').count() === sp.topics.length, `${sp.id}: ${sp.topics.length} unit buttons`);
+    await p.click('#set-none');
+    ok(await p.locator('#m-mixed').isDisabled() && await p.locator('#m-missed').isDisabled(), sp.id + ': Start disabled with nothing ticked');
+    for (const u of pick) await p.click(`#set-units .unit[data-unit="${u}"]`);
+    ok(await p.locator('#set-units .unit[aria-pressed=true]').count() === pick.length, sp.id + ': ticks shown');
+    await p.screenshot({ path: SH + `19-set-home-${cid}.png`, fullPage: true }); await noHScroll(sp.id + ' home'); await tapSizes(sp.id + ' home');
+    const walk = async () => {   // play one round; returns what was shown
+      const got = { q: 0, c: 0, outside: [] };
+      for (let i = 0; i < 30; i++) {
+        if (!(await p.locator('#s-quiz.on').count())) break;
+        if (await p.locator('#fc-front').count()) {
+          const x = cardsBy.get(norm(await p.textContent('#fc-front')));
+          ok(!!x, `${sp.id}: card on screen not found`); if (x && !pick.includes(x.unit)) got.outside.push(x.q.id);
+          got.c++; if (i === 0) await tapSizes(sp.id + ' card');
+          await p.click('#btn-next'); ok(await p.textContent('#btn-next') === 'Got it', sp.id + ': card flips');
+          await p.click(i % 2 ? '#btn-next' : '#btn-prev');
+        } else {
+          const pre = await shown(), hits = findQ(qPapers, pre.prompt, pre.code);
+          ok(hits.length >= 1, `${sp.id}: question on screen not found: ${pre.prompt.slice(0, 60)}`);
+          hits.forEach(q => { if (!pick.includes(unitOf(sp, q))) got.outside.push(q.id); });
+          ok(pre.fb === 0 && pre.marked === 0, `${sp.id}: feedback before answering`);
+          got.q++; if (i === 0) await tapSizes(sp.id + ' q');
+          await p.locator('.opt').first().click();
+          if (await p.locator('#btn-next:has-text("Check answer")').count()) await p.click('#btn-next');
+          ok(await p.locator('#s-quiz .verdict').count() === 1, sp.id + ': question gives feedback');
+          await p.click('#btn-next');
+        }
+      }
+      return got;
+    };
+    const nqB = Math.min(nQ, Math.max(8, 16 - nC)), ncB = Math.min(nC, 16 - nqB);
+    for (const [mix, eq, ec] of [['b', nqB, ncB], ['q', Math.min(10, nQ), 0], ['c', 0, Math.min(20, nC)]]) {
+      await p.click(`#set-mix [data-mix="${mix}"]`);
+      ok(await p.locator(`#set-mix [data-mix="${mix}"][aria-pressed=true]`).count() === 1, `${sp.id}: mix ${mix} pressed`);
+      await p.click('#m-mixed');
+      const got = await walk();
+      ok(got.q === eq && got.c === ec, `${sp.id} mix ${mix}: ${got.q} questions + ${got.c} cards, expected ${eq} + ${ec}`);
+      ok(!got.outside.length, `${sp.id} mix ${mix}: items from unticked units: ${got.outside}`);
+      ok(await p.locator('#s-end.on').count() === 1, `${sp.id} mix ${mix}: end screen`);
+      ok((await p.textContent('#end-sub')).startsWith(sp.endsub), `${sp.id}: end subtitle ${await p.textContent('#end-sub')}`);
+      const chips = sp.topics.filter(t => pick.includes(t[0])).map(t => t[3]);
+      const rows = await p.$$eval('#end-tags .rowi .k', els => els.map(e => e.firstChild.textContent));
+      ok(rows.length && rows.every(r => chips.includes(r)), `${sp.id}: breakdown is by ticked unit: ${rows}`);
+      if (mix === 'b') {
+        if (cid === 'sd') await p.screenshot({ path: SH + '20-set-end-sd.png', fullPage: true });
+        await noHScroll(sp.id + ' end');
+        await p.click('#btn-copy'); await p.waitForTimeout(300);
+        const clip = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); if (cid === 'sd') console.log('--- clipboard (My weeks) ---\n' + clip + '\n---');
+        ok(new RegExp('^' + sp.results + `, \\d{4}-\\d\\d-\\d\\d\\nScore: \\d+/${eq + ec}\\nMissed:\\n`).test(clip), sp.id + ' copy format');
+      }
+      await p.click('#btn-home');
+      ok(await p.locator(`#p-${sp.id}[aria-selected=true]`).count() === 1, sp.id + ': back on the My-weeks tab');
+    }
+    // the ticks and the mix survive a reload
+    await p.reload(); await p.waitForTimeout(400);
+    ok(await p.locator(`#p-${sp.id}[aria-selected=true]`).count() === 1, sp.id + ': tab remembered');
+    const ticked = await p.$$eval('#set-units .unit[aria-pressed=true]', els => els.map(e => e.dataset.unit));
+    ok(JSON.stringify(ticked) === JSON.stringify(pick), `${sp.id}: ticks after reload ${ticked}`);
+    ok(await p.locator('#set-mix [data-mix="c"][aria-pressed=true]').count() === 1, sp.id + ': mix after reload');
+    // Missed only stays inside the ticked units too
+    await p.click('#set-mix [data-mix="b"]');
+    if (await p.locator('#m-missed').isEnabled()) {
+      await p.click('#m-missed'); const got = await walk();
+      ok(!got.outside.length && got.q + got.c > 0, `${sp.id} missed: ${JSON.stringify(got)}`);
+      if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
+    } else ok(false, sp.id + ': nothing to clear after rounds with wrong answers');
+  }
+
   // ================= Part D: persistence, storage key, settings, dark, timer, offline
   await p.click('#c-hs'); await p.click('#p-ch7');
   const before = await p.textContent('#st-review'); await p.reload(); await p.waitForTimeout(400);
@@ -300,7 +382,7 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
   ok(await p.locator('#s-home.on, #s-end.on').count() === 1, 'back button leaves quiz');
   if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
   await p.click('#btn-settings'); await p.screenshot({ path: SH + '12-settings.png' }); await tapSizes('settings');
-  ok((await p.textContent('#ver')).endsWith(DATA.papers.map(x => x.questions.length).join(' + ') + ' questions'), 'version line: ' + await p.textContent('#ver'));
+  ok((await p.textContent('#ver')).endsWith(DATA.papers.filter(x => x.kind !== 'set').map(x => x.questions.length).join(' + ') + ' questions'), 'version line: ' + await p.textContent('#ver'));
   await p.click('[data-theme-v=dark]'); await p.click('#set-timer'); await p.click('#btn-close-set');
   await p.locator('#m-topics .mode').nth(1).click(); await p.waitForTimeout(1200);
   ok(await p.locator('#q-timer:visible').count() === 1, 'timer visible');

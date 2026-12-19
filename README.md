@@ -20,6 +20,8 @@ A phone quiz for four courses. Switch between them at the top of the home screen
 
 **Cards** (every course, 403 flashcards: Haskell 132, Databases 139, Software Dev 79, Security 53): read the front, flip, then tap **Again** or **Got it**. Cards you miss go to the Again pile until you get them twice in a row. Each card is cut from material the app has already checked, and it shows its slide refs or the question it comes from.
 
+**My weeks** (every course; "My chapters" for Haskell, "My topics" for Security): tick the weeks you have studied, then choose **Questions**, **Cards** or **Both**. A round uses only those weeks: 10 questions, 20 cards, or 16 shuffled together (8 + 8). Missed only works the same way. Your ticks are remembered, progress is shared with the other tabs, and the mocks are left out.
+
 Rounds of up to ten (practice), twenty (cards) or a full paper (mocks). Works offline and saves your progress on the phone.
 Where every fact comes from: [SOURCES.md](SOURCES.md).
 
