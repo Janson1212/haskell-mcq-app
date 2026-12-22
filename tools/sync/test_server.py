@@ -73,7 +73,7 @@ class ReceiverTest(unittest.TestCase):
         self.assertEqual([x.name for x in self.dir.iterdir()], ["token.txt"])
 
     def test_too_large(self):
-        self.assertEqual(self.call(raw=b"x", Content_Length=str(server.MAX_BODY + 1))[0], 413)
+        self.assertEqual(self.call(raw=b"", Content_Length=str(server.MAX_BODY + 1))[0], 413)
 
     def test_reset_keeps_the_old_copy(self):
         self.send(progress(9))
@@ -95,6 +95,12 @@ class ReceiverTest(unittest.TestCase):
         self.assertEqual(ok["Access-Control-Allow-Origin"], APP)
         self.assertEqual(ok["Access-Control-Allow-Private-Network"], "true")
         self.assertIsNone(self.call(method="OPTIONS", Origin="https://evil.example")[2]["Access-Control-Allow-Origin"])
+
+    def test_send_page_never_holds_the_token(self):
+        code, page, _ = self.call("/quiz/send", method="GET")
+        self.assertEqual(code, 200)
+        self.assertNotIn(self.token, page)
+        self.assertIn(f'["{APP}"].includes(back.origin)', page)
 
     def test_code_shows_only_while_pairing_and_only_on_tailscale(self):
         page = lambda host: self.call("/", method="GET", Host=host)[1]

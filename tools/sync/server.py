@@ -107,6 +107,26 @@ CLOSED = """<h1>Your phone can reach this PC</h1><p>The code is hidden. To show 
 then reload this page:</p><p><code>python tools/sync/server.py --pair</code></p>"""
 
 
+# The app opens this page with its progress after the #. It saves it from here, so no cross-site permission is needed.
+SEND = """<h1 id="h">Saving your progress...</h1><p id="m"></p><p><a id="a" hidden>Back to Revision Quiz</a></p><script>
+(async function(){
+  var q=new URLSearchParams(location.hash.slice(1)), h=document.getElementById("h"), m=document.getElementById("m"), a=document.getElementById("a");
+  history.replaceState(null,"",location.pathname);                      // the code must not stay in the address
+  try{
+    var back=new URL(q.get("r")); if(!ORIGINS.includes(back.origin)) throw new Error("This did not come from Revision Quiz.");
+    a.href=back.origin+back.pathname; a.hidden=false;
+    var u=Uint8Array.from(atob(q.get("b")),function(c){return c.charCodeAt(0);});
+    var body=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    var r=await fetch("progress",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+q.get("t")},body:body});
+    if(r.status===401) throw new Error("The PC refused this code. In the app, tap Disconnect and connect again.");
+    if(!r.ok) throw new Error("The PC could not save it. Your progress is still safe in the app.");
+    h.textContent="Saved on your PC"; m.textContent="Taking you back..."; a.href+="#synced="+parseInt(q.get("n"),10);
+    setTimeout(function(){ location.replace(a.href); },1200);
+  }catch(e){ h.textContent="Not saved"; m.textContent=e.message; }
+})();
+</script>"""
+
+
 def make_handler(store, token, origins):
     class Handler(BaseHTTPRequestHandler):
         server_version, sys_version = "RevisionQuizSync", ""
@@ -140,6 +160,8 @@ def make_handler(store, token, origins):
             self.reply(200, {})
 
         def do_GET(self):
+            if self.path_only() == "/send":
+                return self.reply(200, PAGE.format(body=SEND.replace("ORIGINS", json.dumps(sorted(origins)))), "text/html")
             if self.path_only() != "/":
                 return self.reply(404, {"error": "not found"})
             f = store.dir / "pair-until.txt"
