@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const SH = (process.env.SHOTS || './shots') + '/'; fs.mkdirSync(SH, { recursive: true });
-const URL = 'http://localhost:8765/';
+const URL = process.env.APP_URL || 'http://localhost:8765/';   // on Jason's PC the Daily Goals coach owns 8765, so set APP_URL
 const fails = []; const ok = (c, m) => { if (!c) fails.push(m); };
 
 // ---- the answer key, decoded the same way the page does

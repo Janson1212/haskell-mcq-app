@@ -3,6 +3,15 @@
 Written 2026-12-16. It was first written for the session that added a second course, and was updated after that course was added.
 Read this whole file before touching anything. It describes what exists and what has been verified.
 
+**Update, 2026-12-22: optional sync to the student's PC.** Off until a code is pasted in Settings; the app still needs no login or network.
+- **Phone side** (`src/template.html`, "optional sync"): `record()` counts changes in `S.settings.sync.n`; `syncNow()` posts the saved progress when `n` differs from `sent`: after a round, on opening or returning to the app, and when back online. A failed send changes nothing and is tried again at the next of those moments. The code is stripped before sending. The storage key is unchanged.
+- **Browser permission:** Chromium (checked on 161) blocks a public site from reaching a tailnet address until the user allows "local network access". The first Connect should bring up that question. Without it the request never leaves the browser, and the receiver logs nothing.
+- **PC side** (`tools/sync/server.py`, standard library, 127.0.0.1:8790): `tailscale serve --bg --set-path /quiz http://127.0.0.1:8790` gives it HTTPS on the tailnet only. It keeps `latest.json`, one copy per day and a copy from before any reset, per device, in `~/.revision-quiz-sync`. The token is there too. Never put the token or the PC's address in either repo: the site repo is public.
+- **Connect a phone:** `python tools/sync/server.py --pair`, open `https://<pc>.ts.net/quiz` on the phone within 10 minutes, copy the code, paste it in Settings.
+- **Read the progress:** `python tools/sync/report.py`, with `--missed` for the names of the questions still to clear. There is no restore button.
+- **Tests:** `python tools/sync/test_server.py` and `node tools/sync-test.js` (starts its own servers on 8791 and 8792).
+- **Port 8765 is taken** on the student's PC by the Daily Goals coach. Serve `docs/` on another port and set `APP_URL` for `tools/e2e-test.js`.
+
 **Update, 2026-12-19 (night): flashcard clarity.** `src/cards/clarity.py` runs on every build:
 - **The rules:** a front is a real question (at least 6 words), a back is a real answer (at least 8 words), and every acronym is spelled out on the same card. Acronyms come from `GLOSS`; proper names and SQL keywords are listed in `PLAIN`. An unknown capitalised term fails the build.
 - **The word check:** it also accepts the words of a card's acronyms' full names (`gloss_text`). Question-framing words are allowed in `check.py`.
