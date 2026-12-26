@@ -1,7 +1,7 @@
 # Handoff: the Revision Quiz app
 
 Written 2026-12-16. It was first written for the session that added a second course, and was updated after that course was added.
-Read this whole file before touching anything. It describes what exists and what has been verified.
+It describes what exists and what has been verified. `AGENTS.md` maps its sections to tasks: read the ones your task needs, and all of it before adding a course, a bank or a new kind of paper.
 
 **Update, 2026-12-22: optional sync to the student's PC.** Off until a code is pasted in Settings; the app still needs no login or network.
 - **Phone side** (`src/template.html`, "optional sync"): `record()` counts changes in `S.settings.sync.n`; `syncNow()` posts the saved progress when `n` differs from `sent`: after a round, on opening or returning to the app, and when back online. A failed send changes nothing and is tried again at the next of those moments. The code is stripped before sending. The storage key is unchanged.
