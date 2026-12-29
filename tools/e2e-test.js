@@ -225,15 +225,17 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
   ok(await p.locator('#s-home.on').count() === 1, 'leave exam');
 
   // ================= Part E: every flashcard of every course's deck: hidden back, flip, self-grade, score, Again pile
+  const shotTerms = {};
   const cardText = (c, s) => c === 'hs' ? s.replace(/`/g, '') : plain(s);   // what the page shows as text
-  for (const cid of ['hs', 'db', 'sd', 'sec']) {
-    const deck = DATA.papers.find(x => x.course === cid && x.kind === 'cards');
-    ok(!!deck, cid + ': has a Cards deck'); if (!deck) continue;
+  // 2026-12-29: every deck of kind "cards", so the Names decks (reverse term cards) are walked too
+  ok(['db', 'sd', 'sec'].every(c => DATA.papers.some(x => x.course === c && x.kind === 'cards' && x.tab === 'Names')), 'db, sd, sec each have a Names deck');
+  for (const deck of DATA.papers.filter(x => x.kind === 'cards')) {
+    const cid = deck.course;
     await p.click('#c-' + cid); await p.click('#p-' + deck.id); await p.waitForTimeout(150);
     ok(await p.locator(`#p-${deck.id}[aria-selected=true]`).count() === 1, `${deck.id} tab selected`);
     ok(await p.locator('#m-topics .mode').count() === deck.topics.length, `${deck.id}: ${deck.topics.length} topic buttons`);
     ok(await p.locator('#m-mixed:visible').count() === 1 && await p.locator('#m-exam:visible').count() === 0, deck.id + ' home buttons');
-    await p.screenshot({ path: SH + `14-cards-home-${cid}.png`, fullPage: true }); await noHScroll(deck.id + ' home'); await tapSizes(deck.id + ' home');
+    await p.screenshot({ path: SH + `14-cards-home-${deck.id}.png`, fullPage: true }); await noHScroll(deck.id + ' home'); await tapSizes(deck.id + ' home');
     const byFront = new Map(deck.questions.map(c => [norm(cardText(cid, c.front)), c]));
     ok(byFront.size === deck.questions.length, `${deck.id}: two cards share a front`);
     const model = {}; seen = new Set(); rounds = 0; let shot = false;
@@ -254,17 +256,25 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
           `${c.id}: before flipping ${JSON.stringify(pre)}`);
         seen.add(c.id); n++;
         if (i === 0) { await noHScroll('card ' + c.id); await tapSizes('card ' + c.id); }
-        if (!shot) await p.screenshot({ path: SH + `15-card-front-${cid}.png` });
+        if (!shot) await p.screenshot({ path: SH + `15-card-front-${deck.id}.png` });
         if (n % 2) await p.click('#btn-next'); else await p.click('#fc-front');   // flip by the button or by tapping the card
         const post = await p.evaluate(() => ({ back: (document.getElementById('fc-back') || {}).textContent || '',
           src: (document.querySelector('#q-card .fc-src') || {}).textContent || '', links: [...document.querySelectorAll('#q-card a')].map(a => a.href),
           next: document.getElementById('btn-next').textContent, prev: document.getElementById('btn-prev').textContent,
           prevHidden: document.getElementById('btn-prev').hidden }));
         ok(norm(post.back) === norm(cardText(cid, c.back)), `${c.id}: back on screen differs from the deck: ${post.back.slice(0, 80)}`);
+        if (c.terms.length) {   // term and reverse cards: More detail lists every term with its meaning; a reverse card marks its own
+          ok(await p.locator('#fc-more').count() === 1 && await p.locator('#fc-terms').count() === 0, `${c.id}: More detail button before the list`);
+          await p.click('#fc-more');
+          const det = await p.evaluate(() => ({ n: document.querySelectorAll('#fc-terms li').length, pick: [...document.querySelectorAll('#fc-terms li')].findIndex(li => li.classList.contains('pick')),
+            first: ((document.querySelector('#fc-terms li b') || {}).textContent || '') }));
+          ok(det.n === c.terms.length && det.pick === c.pick && norm(det.first) === norm(cardText(cid, c.terms[0][0])), `${c.id}: More detail list ${JSON.stringify(det)}`);
+          if (!shotTerms[deck.id]) { await noHScroll('terms ' + c.id); await tapSizes('terms ' + c.id); await p.screenshot({ path: SH + `16b-terms-${deck.id}.png`, fullPage: true }); shotTerms[deck.id] = true; }
+        } else ok(await p.locator('#fc-more').count() === 0, `${c.id}: no More detail on a plain card`);
         ok(post.src.includes(c.src) && post.links.length === (c.url ? 1 : 0) && post.links.every(u => u === c.url), `${c.id}: source line ${JSON.stringify(post)}`);
         ok(post.next === 'Got it' && post.prev === 'Again' && !post.prevHidden, `${c.id}: grade buttons ${JSON.stringify(post)}`);
         if (i === 0) { await noHScroll('card back ' + c.id); await tapSizes('card back ' + c.id); }
-        if (!shot) { await p.screenshot({ path: SH + `16-card-back-${cid}.png`, fullPage: true }); shot = true; }
+        if (!shot) { await p.screenshot({ path: SH + `16-card-back-${deck.id}.png`, fullPage: true }); shot = true; }
         const knew = Math.random() < 0.6, r = model[c.id] || (model[c.id] = { run: 0, pending: false });
         if (knew) { got++; r.run++; if (r.pending && r.run >= 2) r.pending = false; } else { r.run = 0; r.pending = true; }
         await p.click(knew ? '#btn-next' : '#btn-prev');
@@ -272,7 +282,7 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
       if (await p.locator('#s-end.on').count()) {
         ok(await p.textContent('#end-score') === `${got}/${n}`, `${deck.id}: end score ${await p.textContent('#end-score')}, expected ${got}/${n}`);
         if (rounds === 1) {
-          await p.screenshot({ path: SH + `17-cards-end-${cid}.png`, fullPage: true }); await noHScroll(deck.id + ' end');
+          await p.screenshot({ path: SH + `17-cards-end-${deck.id}.png`, fullPage: true }); await noHScroll(deck.id + ' end');
           await p.click('#btn-copy'); await p.waitForTimeout(300);
           const clip = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); if (cid === 'db') console.log('--- clipboard (cards) ---\n' + clip + '\n---');
           ok(new RegExp('^' + deck.results + `, \\d{4}-\\d\\d-\\d\\d\\nScore: ${got}/${n}\\nMissed:\\n`).test(clip), deck.id + ' copy format');

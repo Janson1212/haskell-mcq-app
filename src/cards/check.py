@@ -37,7 +37,12 @@ course lecture slides card exactly actually really
 database databases model models modelling diagram relational algebra operator clause rule condition column
 commands planning problem matter many system systems levels properties
 arithmetic list lists function functions code terms much form declaration gets comprehension
+two three four five six seven eight nine ten category categories approach approaches technique techniques handling
+cover covers teach offer provide make take level levels operation operations term goal goals letters property properties
+number numbers computes
 """.split())
+# The numbers and family words above were added 2026-12-29 with the term cards: a front like "Which three ... ?" is
+# checked by the list of terms itself, not by the word "three".
 
 
 def words(s):
@@ -64,15 +69,50 @@ def content(s):
     return {w for w in words(s) if len(w) >= 3 and w not in STOP and not w.isdigit()}
 
 
+def card_text(card):
+    """Everything a card can show: front, back, and for a term card its context line and every term with its meaning."""
+    parts = [card["front"], card["back"], card.get("ctx") or ""]
+    for t, e in card.get("terms") or []:
+        parts += [t, e]
+    return " ".join(parts)
+
+
 def unsupported(card, source_text):
     """Content words on the card that its source does not contain (in any of their forms)."""
     have = set().union(*(variants(w) for w in words(source_text)))
-    need = content(card["front"] + " " + card["back"])
+    need = content(card_text(card))
     return sorted(w for w in need if not (variants(w) & have))
 
 
-def C(topic, src, front, back):
+def bold(t):
+    """A term in bold, unless it is code (backticks), which already stands out and can't sit inside ** in the renderer."""
+    return t if "`" in t else f"**{t}**"
+
+
+def C(topic, src, front, back=None, terms=None, ctx=None, ask="What is it called?"):
+    """One card. A term card (added 2026-12-29) gives `terms`, a list of (exact term, one-line meaning):
+    its back is the names only, and "More detail" shows each name with its meaning. `ctx` names the family
+    ("Thread lifecycle state") and `ask` ends the reverse card ("Which state is this?"); every term also
+    becomes a reverse card in the course's Names deck: the meaning on the front, the term on the back."""
+    if terms:
+        assert ctx, f"term card {front[:40]!r} needs ctx"
+        terms = [list(t) for t in terms]
+        if back is None:
+            back = " · ".join(bold(t) for t, _ in terms)
+        return dict(topic=topic, src=src, front=front, back=back, terms=terms, ctx=ctx, ask=ask)
+    assert back, f"card {front[:40]!r} needs a back"
     return dict(topic=topic, src=src, front=front, back=back)
+
+
+def reverse(deck):
+    """The Names deck: one card per term of every term card, meaning on the front, the exact term on the back.
+    id = <term card's id>.<k>, so it stays put as long as terms are only ever added at the end of a list."""
+    out = []
+    for c in deck:
+        for k, (t, e) in enumerate(c.get("terms") or [], 1):
+            out.append(dict(topic=c["topic"], src=c["src"], id=f"{c['id']}.{k}", rev=True, ctx=c["ctx"],
+                            front=f"**{c['ctx']}.** {e} {c['ask']}", back=bold(t), family=c["terms"], pick=k - 1))
+    return out
 
 
 def number(cards):

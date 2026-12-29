@@ -283,6 +283,12 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
   white-space:pre-wrap;overflow-wrap:anywhere}
 .fc-ans code{background:var(--card)}
 .fc-src{font-size:13px;color:var(--ink-3);margin:12px 0 0}
+.fc-more{display:block;width:100%;min-height:48px;margin:14px 0 0;padding:0 14px;border-radius:10px;border:1px solid var(--accent);
+  background:var(--card);color:var(--accent);font:600 15px/1 var(--sans);cursor:pointer}
+.fc-terms{margin:14px 0 0;padding:0;list-style:none}
+.fc-terms li{padding:10px 0;border-top:1px solid var(--rule-2);font-size:16px;line-height:1.5}
+.fc-terms li b{display:block;font-size:17px}
+.fc-terms li.pick{background:var(--card);border-radius:8px;padding:10px;border:1px solid var(--accent)}
 /* ---------- My weeks: tick units, pick questions / cards / both ---------- */
 .papers button.wide{grid-column:1/-1}
 .papers button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
@@ -853,7 +859,7 @@ function renderCard(q){
   $("q-code").textContent=""; $("q-code").hidden=true; $("q-swipe").hidden=true;
   $("q-prompt").hidden=true; $("q-hint").hidden=true; $("q-opts").innerHTML=""; $("q-fb").innerHTML="";
   box.hidden=false;
-  box.innerHTML='<button class="fcard" type="button" id="fc-flip"><span class="fc-l">Recall</span>'+
+  box.innerHTML='<button class="fcard" type="button" id="fc-flip"><span class="fc-l">'+(q.rev?"Name it":q.terms.length?"Recall the names":"Recall")+'</span>'+
     '<span class="fc-front" id="fc-front">'+md(q.front,q.rich)+'</span><span class="fc-tap" id="fc-tap">Tap to flip</span></button>';
   $("fc-flip").onclick=flipCard;
   $("q-bar").style.width=(R.i/n*100)+"%";
@@ -867,8 +873,10 @@ function flipCard(){
   $("fc-flip").disabled=true; $("fc-tap").hidden=true;
   back.className="fcard fc-ans";
   back.innerHTML='<span class="fc-l">Answer</span><div class="fc-back" id="fc-back">'+md(q.back,q.rich)+'</div>'+
+    (q.terms.length?'<button type="button" class="fc-more" id="fc-more">'+(q.rev?"More detail: the whole family":"More detail: what each one means")+'</button>':'')+
     '<p class="fc-src">'+esc(q.src)+(q.url?'<br><a class="klink" href="'+esc(q.url)+'" target="_blank" rel="noopener">Read more: '+esc(q.site||"online")+' ›</a>':'')+'</p>';
   $("q-card").appendChild(back);
+  if(q.terms.length) $("fc-more").onclick=function(){ showTerms(q); };
   $("btn-prev").hidden=false; $("btn-prev").disabled=false; $("btn-prev").textContent="Again";
   $("btn-next").textContent="Got it";
   say(plain(q.back));
@@ -876,6 +884,14 @@ function flipCard(){
     var bottom=back.getBoundingClientRect().bottom, room=window.innerHeight-120;   // keep the answer above the dock
     if(bottom>room) window.scrollBy({top:Math.min(bottom-room,back.getBoundingClientRect().top-70),behavior:"smooth"});
   },60);
+}
+function showTerms(q){   // term cards (2026-12-29): each exact name with its meaning; a reverse card highlights its own term
+  var b=$("fc-more"); if(!b) return;
+  var ul=document.createElement("ul"); ul.className="fc-terms"; ul.id="fc-terms";
+  ul.innerHTML=q.terms.map(function(t,k){
+    return '<li'+(k===q.pick?' class="pick"':'')+'><b>'+md(t[0],q.rich)+'</b>'+md(t[1],q.rich)+'</li>';
+  }).join("");
+  b.replaceWith(ul);
 }
 function gradeCard(ok){
   if(!onCard()||!R.flip||R.answers.length>R.i) return;
@@ -1130,7 +1146,7 @@ function renderHome(){
   var cs=$("courses"); cs.innerHTML=tabsHTML(DATA.courses,COURSE,"c-");
   cs.querySelectorAll("button").forEach(function(b){ b.onclick=function(){ setCourse(b.id.slice(2)); renderHome(); }; });
   var ps=$("papers"), list=papersOf(COURSE); ps.innerHTML=tabsHTML(list,PAPER,"p-");
-  ps.classList.toggle("three",list.filter(function(x){return x.kind!=="set";}).length===3);
+  var nt=list.filter(function(x){return x.kind!=="set";}).length; ps.classList.toggle("three",nt===3||nt===5||nt===6);
   ps.querySelectorAll("button").forEach(function(b){ b.onclick=function(){ setPaper(b.id.slice(2)); renderHome(); }; });
   $("home-kicker").textContent=p.kicker; $("home-title").textContent=p.title; $("home-blurb").textContent=p.blurb.replace("{n}",BANK.length);
   var pend=pendingIds().length, mastered=BANK.filter(function(q){return isMastered(q.id);}).length;

@@ -23,7 +23,7 @@ from sd.mock import SD_MOCK1, SD_MOCK2  # noqa: E402
 from sd.know import SD_KNOW  # noqa: E402
 from sec.topics import SEC_BANK  # noqa: E402
 from sec.know import SEC_KNOW  # noqa: E402
-from cards.check import unsupported, number  # noqa: E402
+from cards.check import unsupported, number, reverse  # noqa: E402
 from cards.clarity import problems as clarity, gloss_text  # noqa: E402
 from cards.hs import HS_CARDS  # noqa: E402
 from cards.db import DB_CARDS  # noqa: E402
@@ -206,6 +206,23 @@ for m in CARD_META.values():
              method="", steps=[], weak=[])
 CARD_DECKS = (("hsf", number(HS_CARDS)), ("dbf", number(DB_CARDS)), ("sdf", number(SD_CARDS)), ("secf", number(SEC_CARDS)))
 
+# Names decks (added 2026-12-29): the reverse of every term card. The front gives a meaning, you say the exact term.
+# Built from the Cards decks, so they carry no fact of their own; only weeks/topics that have term cards get a button.
+NAME_OF = {"dbf": "dbn", "sdf": "sdn", "secf": "secn"}
+for pid, deck in list(CARD_DECKS):
+    if pid not in NAME_OF:
+        continue
+    rev = reverse(deck)
+    assert rev, f"{pid}: no term cards, so no Names deck"
+    m = CARD_META[pid]
+    used = {c["topic"] for c in rev}
+    CARD_META[NAME_OF[pid]] = dict(m, tab="Names", tabsub="say the term", title="Name it",
+        topics=[t for t in m["topics"] if t[0] in used], results=m["results"].replace("flashcards", "names"),
+        kicker=m["kicker"].replace("Flashcards", "Names"),
+        blurb=("{n} cards, the reverse of the term cards: the front says what something is or does, "
+               "you say its exact name from the slides, then flip. Exams mark the name, so this is the drill for it."))
+    CARD_DECKS += ((NAME_OF[pid], rev),)
+
 # ------------------------------------------------------------------ "My weeks": questions and cards from the units you tick
 # A set paper owns no questions. The app gathers them from `sources` (practice papers and the deck, never the mocks),
 # so progress is shared with the other tabs. `unitOf` maps a source topic onto a unit (Ch 7 paper -> C7, basics -> Prelude).
@@ -213,11 +230,11 @@ SET_META = {
     "hss": dict(course="hs", topics=HS_CARD_TOPICS, sources=["chapters", "ch7", "basics", "hsf"],
                 unitOf={"7.1": "C7", "7.2": "C7", "B.1": "PB", "B.2": "PB"}, tab="My chapters", unit="chapter",
                 results="COM2413 chosen chapters", kicker="COM2413 · Your chapters"),
-    "dbs": dict(course="db", topics=WEEKS, sources=["dbw", "dbf"], unitOf={}, tab="My weeks", unit="week",
+    "dbs": dict(course="db", topics=WEEKS, sources=["dbw", "dbf", "dbn"], unitOf={}, tab="My weeks", unit="week",
                 results="ECM2419 chosen weeks", kicker="ECM2419 · Your weeks"),
-    "sds": dict(course="sd", topics=SD_WEEKS, sources=["sdw", "sdf"], unitOf={}, tab="My weeks", unit="week",
+    "sds": dict(course="sd", topics=SD_WEEKS, sources=["sdw", "sdf", "sdn"], unitOf={}, tab="My weeks", unit="week",
                 results="ECM2414 chosen weeks", kicker="ECM2414 · Your weeks"),
-    "secs": dict(course="sec", topics=SEC_META["sect"]["topics"], sources=["sect", "secf"], unitOf={}, tab="My topics",
+    "secs": dict(course="sec", topics=SEC_META["sect"]["topics"], sources=["sect", "secf", "secn"], unitOf={}, tab="My topics",
                  unit="topic", results="ECM2426 chosen topics", kicker="ECM2426 · Your topics"),
 }
 for m in SET_META.values():
@@ -288,19 +305,31 @@ def validate_cards(ids):
             else:
                 assert c["src"] in COURSE_KNOW[course], f"{i}: unknown knowledge card {c['src']}"
             assert c["front"].strip() and c["back"].strip(), i
-            assert len(c["front"]) <= 200 and len(c["back"]) <= 420, f"{i}: too long for a flashcard ({len(c['front'])}/{len(c['back'])})"
+            if not (len(c["front"]) <= (260 if c.get("rev") else 200) and len(c["back"]) <= 420):   # a reverse front = label + meaning
+                problems.append(f"{i}: too long for a flashcard ({len(c['front'])}/{len(c['back'])})")
+            for t, e in c.get("terms") or []:
+                if not (len(t) <= 60 and len(e) <= 170):
+                    problems.append(f"{i}: term {t!r} or its meaning is too long for the phone ({len(t)}/{len(e)})")
+            if c.get("terms"):
+                names = [t for t, _ in c["terms"]]
+                assert len(set(names)) == len(names) and len(names) >= 2, f"{i}: a term card needs 2+ different terms"
             unclear = clarity(c)
             if unclear:
                 problems.append(f"{i} {c['front'][:50]!r}: UNCLEAR: {'; '.join(unclear)}")
-            assert c["front"] not in fronts, f"{i}: duplicate front in {pid}"
+            if c["front"] in fronts:
+                problems.append(f"{i}: duplicate front in {pid}")
             fronts.add(c["front"])
-            for s in (c["front"], c["back"]):
+            for s in [c["front"], c["back"]] + [x for t in c.get("terms") or [] for x in t]:
                 assert s.count("`") % 2 == 0 and "``" not in s, f"{i}: unbalanced or nested backticks"
                 if course != "hs":
-                    assert not stray_star(s), f"{i}: unescaped * outside code in {s[:60]!r}"
+                    if stray_star(s):
+                        problems.append(f"{i}: unescaped * outside code in {s[:60]!r}")
             miss = unsupported(c, card_source(course, c["src"])[0] + " " + gloss_text(c))   # + full names of its acronyms
             if miss:
                 problems.append(f"{i} [{c['src']}] {c['front'][:50]!r}: not in its source: {', '.join(miss)}")
+        if pid in NAME_OF.values():
+            assert all(counts[pid].get(t[0], 0) >= 1 for t in m["topics"]), f"{pid}: an empty topic button: {counts[pid]}"
+            continue
         assert all(counts[pid].get(t[0], 0) >= 3 for t in m["topics"]), f"{pid}: a topic has fewer than 3 cards: {counts[pid]}"
         if course != "hs":
             unused = set(COURSE_KNOW[course]) - {c["src"] for c in deck}
@@ -321,11 +350,18 @@ def self_test_cards():
             n += 1
             if not unsupported(bad, card_source(course, c["src"])[0]):
                 missed.append(c["id"])
+            if c.get("terms"):
+                planted = [list(t) for t in c["terms"]]
+                planted[-1][1] += " It was first proposed in Zanzibar by Quokka."
+                if not unsupported(dict(c, terms=planted), card_source(course, c["src"])[0]):
+                    missed.append(c["id"] + " (meaning)")
     assert not missed, f"card self-test: the word check did NOT catch {missed}"
     # the clarity check: a bare label, a fragment answer and an unexplained acronym must each be caught on every card
     for _, deck in CARD_DECKS:
         for c in deck:
-            for bad in (dict(c, front="STRIDE?"), dict(c, back="m1 ⊕ m2."), dict(c, back=c["back"] + " See the QZX rules.")):
+            fam = "terms" if c.get("terms") else "family" if c.get("family") else None
+            short = dict(c, **{fam: [[t, "a fragment"] for t, _ in c[fam]]}) if fam else dict(c, back="m1 ⊕ m2.")
+            for bad in (dict(c, front="STRIDE?"), short, dict(c, back=c["back"] + " See the QZX rules.")):
                 if not clarity(bad):
                     missed.append(c["id"])
     assert not missed, f"card self-test: the clarity check did NOT catch {missed}"
@@ -337,7 +373,8 @@ def pack_card(c, course, chips):
     name = re.sub(r"[`*]", "", c["front"])
     return {"id": c["id"], "card": True, "topic": c["topic"], "tags": [chips[c["topic"]]], "front": c["front"],
             "back": c["back"], "src": label, "url": url, "site": site(url) if url else "", "name": name if len(name) <= 60 else name[:57] + "...",
-            "explain": "", "code": "", "options": []}
+            "explain": "", "code": "", "options": [],
+            "terms": c.get("terms") or c.get("family") or [], "pick": c.get("pick", -1), "rev": bool(c.get("rev"))}
 
 
 # ------------------------------------------------------------------ Haskell (unchanged)

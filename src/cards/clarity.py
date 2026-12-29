@@ -45,6 +45,10 @@ GLOSS = {
     "SSRF": "Server-Side Request Forgery", "SAST": "Static Application Security Testing",
     "DAST": "Dynamic Application Security Testing", "SCA": "Software Composition Analysis",
     "SBOM": "Software Bill of Materials",
+    "OWASP": "Open Worldwide Application Security Project",
+    # added 2026-12-29 with the term cards
+    "SDLC": "Software Development Lifecycle", "JVM": "Java Virtual Machine", "AP": "available partition-tolerant",
+    "PA": "permission assignment", "IP": "internet protocol", "UA": "user assignment", "RH": "role hierarchy",
     # Haskell
     "GHC": "Glasgow Haskell Compiler",
 }
@@ -59,6 +63,7 @@ USERS ROLES PERMISSIONS
 LISP ML IO
 ANSI-SPARC SPARC ANSI
 RSA HTTP HTTPS AI ID IDS
+CLASSPATH JSON FULL OUTER INNER NATURAL RIGHT TCP/IP OS
 """.split())
 
 MIN_FRONT, MIN_BACK = 6, 8
@@ -87,15 +92,33 @@ def expansion_words(acr):
     return {w.lower() for w in _words(GLOSS[acr]) if len(w) >= 3}
 
 
+def visible(card):
+    """All the text a card can show: front, back, and for term or reverse cards the names and meanings behind "More detail"."""
+    parts = [card["front"], card["back"], card.get("ctx") or ""]
+    for t, e in (card.get("terms") or card.get("family") or []):
+        parts += [t, e]
+    return " ".join(parts)
+
+
+MIN_MEANING = 5
+
+
 def problems(card):
-    """Why a card is unclear (empty list = clear)."""
+    """Why a card is unclear (empty list = clear).
+    A term card's back is the names only, and a reverse card's back is one term: that is the point of them
+    (2026-12-29), so they skip the back-length rule; instead every meaning must be a real phrase."""
     front, back, out = card["front"], card["back"], []
+    named = bool(card.get("terms") or card.get("rev"))
     if len(_words(front)) < MIN_FRONT and "___" not in front:
         out.append(f"front too short to say what is asked ({len(_words(front))} words)")
-    if len(_words(back)) < MIN_BACK:
+    if not named and len(_words(back)) < MIN_BACK:
         out.append(f"back is a fragment, not an answer ({len(_words(back))} words)")
-    text = {w.lower() for w in _words(front + " " + back)}
-    for a in sorted(acronyms(front + " " + back)):
+    for t, e in card.get("terms") or card.get("family") or []:
+        if len(_words(e)) < MIN_MEANING:
+            out.append(f"meaning of {t!r} too short to explain it ({len(_words(e))} words)")
+    shown = visible(card)
+    text = {w.lower() for w in _words(shown)}
+    for a in sorted(acronyms(shown)):
         if a in PLAIN:
             continue
         if a not in GLOSS:
@@ -107,4 +130,4 @@ def problems(card):
 
 def gloss_text(card):
     """Extra words a card may use: the full names of the acronyms it contains."""
-    return " ".join(GLOSS[a] for a in acronyms(card["front"] + " " + card["back"]) if a in GLOSS)
+    return " ".join(GLOSS[a] for a in acronyms(visible(card)) if a in GLOSS)

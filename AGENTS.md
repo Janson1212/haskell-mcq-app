@@ -9,7 +9,7 @@ An offline phone quiz (PWA) for four courses, used by one student on an Android 
 | Task | HANDOFF.md section |
 |---|---|
 | Sync to the student's PC (`tools/sync/`) | the 2026-12-22 note at the top |
-| Flashcards, card wording rules (`src/cards/`) | the 2026-12-19 notes at the top |
+| Flashcards, card wording rules (`src/cards/`), term cards and Names decks | the 2026-12-29 and 2026-12-19 notes at the top |
 | My weeks (set papers) | the 2026-12-19 (evening) note |
 | What exists, the two repos | 1 |
 | Repo layout, build flags | 2 |

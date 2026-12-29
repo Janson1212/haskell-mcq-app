@@ -609,3 +609,52 @@ Opened and checked for the rewrite (2026-12-19):
 | Two-factor = two different categories: know (password), have (phone/token), are (fingerprint) | [Multi-factor authentication](https://en.wikipedia.org/wiki/Multi-factor_authentication) | confirmed |
 
 Other additions are restatements of facts the cards already had: worked examples such as "100 users need 4,950 keys" and "Secret {Army} does not dominate Confidential {Navy}", one-line meanings of the five secure design principles and of the AnB channel arrows, and the trust-boundary example. Read-checked only.
+
+# Term cards, Names decks and gap questions (added 2026-12-29)
+
+The student could explain mechanisms but not name them in the exam's words, so cards that ask for a named list became **term cards**: the back shows the names only, "More detail" shows each name with its meaning, and every term also becomes a reverse card in the course's **Names** deck (meaning on the front, the name on the back). Like every card, each name and meaning passes the word check against its knowledge card, so where a meaning needed words the card lacked, the knowledge card was extended **from the 2026/27 slides themselves** (text extracted with `pdftotext` and read on 2026-12-29). Slide wording was kept, including the slides' own names where they differ from the Java API: the thread lifecycle is **New, Runnable, Running, Dead** plus **Waiting, Sleeping, Blocking** (Concurrency1 s15), not `Thread.State`'s BLOCKED / TIMED_WAITING / TERMINATED.
+
+## Knowledge cards extended from the slides
+
+| Card | What was added | Slides |
+|---|---|---|
+| sd-nested | the four kinds of nested class | Nested classes s3, s8 |
+| sd-wait-sleep | the lifecycle states and what each means | Concurrency1 s15-16 |
+| sd-testing-kinds | function/method coverage; edge and corner cases; limits of testing; the five testing categories | Testing s15, s20, s24, s26 |
+| sd-mock-tdd | test suites, JUnit 4 categories, invariants | Test Suites s11-15 |
+| sd-generics | upper and lower bounds, wildcard, raw type, non-reifiable types, heap pollution | Generics s13-18 |
+| sd-collections | core interfaces, List implementations | Collections s4-12 |
+| sd-patterns | the five OO design principles; what each category deals with | Design Patterns1 s6; Design Patterns3 s21 |
+| sd-factory, sd-builder-singleton, sd-decorator-command | the roles of Factory method, Builder, Decorator and Command | Design Patterns1 s18-19; Design Patterns2 s5-9; Design Patterns3 s9-19 |
+| sd-rmi2 | what each RMI layer and class loader does | RMI2 s3, s7 |
+| sd-sdlc | the SDLC broad categories; the four methodologies | SDLC s10-11 |
+| eer, ra-set, cc-families, backup, nosql (Databases) | Optional participation; "set operations"; the optimistic phases in order; "a full backup copies the whole database"; partition tolerance | L06, L10, L17, L18, L20 (partition tolerance is the standard CAP definition: [CAP theorem](https://en.wikipedia.org/wiki/CAP_theorem), not reopened) |
+| sec-cia | context as the fourth factor (your current location) | H03 part 1 s7 |
+| sec-sdl | the slide definitions of the five secure design principles | H13 s15 |
+| sec-stride | the four risk treatments and what each means | H14 s12, s24 |
+| sec-formal | what each Dolev-Yao rule derives | Ch06 p237-238 |
+| sec-injection | what CWE-862 means | H15-16 s6 |
+
+## New knowledge cards (links opened 2026-12-29)
+
+| Card | Slides | Link | Checked |
+|---|---|---|---|
+| sd-lambda: Lambda expressions | Concurrency3 s16-20 | https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html | The page lists the three parts (a comma-separated parameter list in parentheses, the arrow token `->`, a body that is a single expression or a statement block), says statements must be in braces with `return`, and defines a functional interface as "any interface that contains only one abstract method". |
+| sec-owasp: OWASP Top 10:2025 | H15-16 | https://owasp.org/Top10/2025/ (redirects to top10.owasp.org/2025/) | The A01-A10 list and order match the handout; the About page gives the name "Open Worldwide Application Security Project". The site calls A09 "Security Logging and Alerting Failures"; the handout writes "&". |
+
+Glossary additions: OWASP (confirmed above), SDLC, JVM, IP, AP, PA, UA, RH: standard names already used in the slides and knowledge cards.
+
+## New questions (13): one machine-checked, the rest read-checked
+
+| Question | Slides | Check |
+|---|---|---|
+| S2-11 lifecycle state names | Concurrency1 s15-16 | read |
+| S3-10 lambda syntax | Concurrency3 s17-19 | **Java**: every option compiled against `IntegerMath` (`--java`) |
+| S3-11 edge vs corner case | Testing s24-25 (the slide's own activity) | read |
+| S4-09 invariants | Test Suites s15 | read |
+| S8-09 generics terms | Generics s13-18 | read |
+| S8-10 decorator roles | Design Patterns3 s9-14 | read |
+| SC4-43 to SC4-46 OWASP categories, failing open | H15-16 (A02, A06, A09, A10 slides with their CWEs) | read |
+| SC4-47 risk treatment | H14 s24 | read |
+| SC4-48 design principles | H13 s15 | read |
+| SC3-19 Dolev-Yao rule names | Ch06 p237 | read |
