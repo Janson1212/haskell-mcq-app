@@ -1,5 +1,6 @@
 """Tests for the receiver, on a spare port with a temporary data folder: python tools/sync/test_server.py"""
 import json
+import os
 import tempfile
 import threading
 import time
@@ -8,7 +9,9 @@ import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
+import report
 import server
 
 APP = "https://janson1212.github.io"
@@ -24,7 +27,8 @@ class ReceiverTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)
         self.token = server.get_token(self.dir)
-        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(server.Store(self.dir), self.token, server.ORIGINS))
+        self.pfile = self.dir / "quiz-progress.md"
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(server.Store(self.dir, self.pfile), self.token, server.ORIGINS))
         server.BaseHTTPRequestHandler.log_message = lambda *a: None
         self.srv.RequestHandlerClass.log_message = lambda *a: None
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
@@ -110,6 +114,41 @@ class ReceiverTest(unittest.TestCase):
         self.assertNotIn(self.token, page("evil.example"))
         (self.dir / "pair-until.txt").write_text(str(time.time() - 1))
         self.assertNotIn(self.token, page("pc.tail1.ts.net"))
+
+    # quiz-progress.md: the report, rewritten at every accepted sync, so any session can read one file
+    def test_sync_writes_the_progress_file(self):
+        missed = progress()
+        missed["q"]["Q04"]["pending"] = True
+        self.assertEqual(self.send(missed)[0], 200)
+        text = self.pfile.read_text(encoding="utf-8")
+        name = next(q["name"] for p in report.papers()[1] for q in p["questions"] if q["id"] == "Q04")
+        self.assertIn("Device phone0001, last synced", text)
+        self.assertIn("Haskell / Ch 7 types: seen 1/25", text)
+        self.assertIn(f"to clear: {name}", text)
+        self.assertIn("Written by tools/sync/server.py", text)
+
+    def test_progress_file_follows_the_newest_sync(self):
+        self.send(progress(1))
+        self.send(progress(3))
+        self.assertIn("33% right of 3 answers", self.pfile.read_text(encoding="utf-8"))
+
+    def test_refused_sync_writes_no_progress_file(self):
+        self.send(progress(), token="nope")
+        self.call(body={"device": "phone0001"})
+        self.assertFalse(self.pfile.exists())
+
+    def test_progress_file_failure_never_loses_the_sync(self):
+        self.pfile.mkdir()   # a folder where the file should be: writing it fails
+        self.assertEqual(self.send(progress(4))[0], 200)
+        self.assertEqual(json.loads((self.dir / "phone0001/latest.json").read_text())["progress"], progress(4))
+
+    def test_progress_file_location(self):
+        with mock.patch.dict(os.environ, {"QUIZ_SYNC_DIR": "", "QUIZ_PROGRESS_FILE": ""}):
+            self.assertEqual(server.progress_file(), Path(server.__file__).resolve().parents[2] / "quiz-progress.md")
+        with mock.patch.dict(os.environ, {"QUIZ_SYNC_DIR": str(self.dir), "QUIZ_PROGRESS_FILE": ""}):
+            self.assertEqual(server.progress_file(), self.dir / "quiz-progress.md")   # tests never touch the repo's copy
+        with mock.patch.dict(os.environ, {"QUIZ_PROGRESS_FILE": str(self.dir / "x.md")}):
+            self.assertEqual(server.progress_file(), self.dir / "x.md")
 
 
 if __name__ == "__main__":

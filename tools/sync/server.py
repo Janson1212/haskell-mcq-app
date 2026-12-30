@@ -5,9 +5,10 @@ The phone stays the main copy. After a round the app posts its saved progress he
 Run it:              python tools/sync/server.py
 Without a window:    pythonw tools/sync/server.py --log      (writes receiver.log in the data folder)
 Connect a phone:     python tools/sync/server.py --pair      (then open the address on the phone within 10 minutes)
-Read the progress:   python tools/sync/report.py
+Read the progress:   python tools/sync/report.py, or the file quiz-progress.md at the repo root (rewritten at every sync)
 
-Everything it keeps, the token included, is in ~/.revision-quiz-sync, outside this repo.
+Everything it keeps, the token included, is in ~/.revision-quiz-sync, outside this repo. quiz-progress.md is
+git-ignored and holds no token or address.
 Standard library only. It listens on 127.0.0.1; `tailscale serve --set-path /quiz` puts it on
 the tailnet with HTTPS, so only your own devices can reach it, and every write needs the token.
 """
@@ -37,6 +38,15 @@ def data_dir():
     d = Path(os.environ.get("QUIZ_SYNC_DIR") or Path.home() / ".revision-quiz-sync")
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def progress_file():
+    """Where quiz-progress.md goes: the repo root (git-ignored), or inside a test's own QUIZ_SYNC_DIR."""
+    if os.environ.get("QUIZ_PROGRESS_FILE"):
+        return Path(os.environ["QUIZ_PROGRESS_FILE"])
+    if os.environ.get("QUIZ_SYNC_DIR"):
+        return data_dir() / "quiz-progress.md"
+    return Path(__file__).resolve().parents[2] / "quiz-progress.md"
 
 
 def get_token(d):
@@ -73,10 +83,11 @@ def write_atomic(path, text):
 
 
 class Store:
-    """<data>/<device>/latest.json, one copy per day, and the last copy before any reset."""
+    """<data>/<device>/latest.json, one copy per day, and the last copy before any reset.
+    With a progress file, it also rewrites that readable report after every save."""
 
-    def __init__(self, d):
-        self.dir, self.lock = d, threading.Lock()
+    def __init__(self, d, progress_file=None):
+        self.dir, self.lock, self.progress_file = d, threading.Lock(), progress_file
 
     def save(self, device, progress, version):
         now = datetime.now()
@@ -92,6 +103,12 @@ class Store:
                     write_atomic(d / f"before-reset-{now:%Y-%m-%d-%H%M%S-%f}.json", old)
             write_atomic(latest, text)
             write_atomic(d / f"day-{now:%Y-%m-%d}.json", text)
+            if self.progress_file:
+                try:   # the sync is already saved: a failure here must never fail it
+                    from report import progress_page
+                    write_atomic(self.progress_file, progress_page(self.dir))
+                except Exception as e:
+                    print(f"Could not write {self.progress_file}: {e!r}", flush=True)
         return doc["receivedAt"]
 
 
@@ -213,7 +230,7 @@ def main():
     if a.log:
         sys.stdout = sys.stderr = open(d / "receiver.log", "a", encoding="utf-8", buffering=1)
     ThreadingHTTPServer.allow_reuse_address = False   # on Windows, reuse would let two receivers share the port
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(Store(d), get_token(d), ORIGINS | set(a.origin)))
+    srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(Store(d, progress_file()), get_token(d), ORIGINS | set(a.origin)))
     print(f"Receiver on http://127.0.0.1:{a.port}, saving in {d}", flush=True)
     srv.serve_forever()
 

@@ -1,4 +1,5 @@
 """Print the synced quiz progress in plain text: python tools/sync/report.py [--missed]
+With --write it (re)writes quiz-progress.md, the file the receiver keeps up to date at every sync.
 
 Reads the newest copy from each device in ~/.revision-quiz-sync and the question names from docs/index.html.
 Rates are over every answer ever given; "to clear" is the app's own missed list (two right in a row clears one).
@@ -7,6 +8,7 @@ import base64
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -30,9 +32,9 @@ def line(label, qs, recs):
     return f"{label}: seen {len(rs)}/{len(qs)}, mastered {done}, to clear {sum(bool(r['pending']) for r in rs)}, {rate}"
 
 
-def report(show_missed=False):
+def report(show_missed=False, d=None):
     courses, ps = papers()
-    files = sorted(data_dir().glob("*/latest.json"), key=lambda f: f.stat().st_mtime, reverse=True)
+    files = sorted((d or data_dir()).glob("*/latest.json"), key=lambda f: f.stat().st_mtime, reverse=True)
     if not files:
         return "Nothing synced yet."
     out = []
@@ -58,6 +60,20 @@ def report(show_missed=False):
     return "\n".join(out)
 
 
+def progress_page(d=None):
+    """quiz-progress.md: the --missed report with a note on what it is. The receiver rewrites it at every sync."""
+    return (f"# Revision Quiz progress\n\n"
+            f"Written by tools/sync/server.py at {datetime.now():%Y-%m-%d %H:%M:%S}, each time the phone syncs. Don't edit it.\n"
+            "If the last sync below is old, the phone hasn't synced since: ask him to open Revision Quiz with the laptop on.\n"
+            "Rates are over every answer ever given. \"To clear\" is the app's missed list (two right in a row clears one).\n\n"
+            f"```text\n{report(True, d)}\n```\n")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    print(report("--missed" in sys.argv))
+    if "--write" in sys.argv:   # write quiz-progress.md now instead of waiting for the next sync
+        from server import progress_file, write_atomic  # noqa: E402
+        write_atomic(progress_file(), progress_page())
+        print(f"Wrote {progress_file()}")
+    else:
+        print(report("--missed" in sys.argv))
