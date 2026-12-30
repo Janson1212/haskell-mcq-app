@@ -72,6 +72,9 @@ def content(s):
 def card_text(card):
     """Everything a card can show: front, back, and for a term card its context line and every term with its meaning."""
     parts = [card["front"], card["back"], card.get("ctx") or ""]
+    if card.get("uml"):                      # a diagram card (2026-12-30): every class, method and label in the diagram
+        from cards.uml import text
+        parts.append(text(card["uml"]))
     for t, e in card.get("terms") or []:
         parts += [t, e]
     return " ".join(parts)
@@ -89,7 +92,7 @@ def bold(t):
     return t if "`" in t else f"**{t}**"
 
 
-def C(topic, src, front, back=None, terms=None, ctx=None, ask="What is it called?"):
+def C(topic, src, front, back=None, terms=None, ctx=None, ask="What is it called?", uml=None):
     """One card. A term card (added 2026-12-29) gives `terms`, a list of (exact term, one-line meaning):
     its back is the names only, and "More detail" shows each name with its meaning. `ctx` names the family
     ("Thread lifecycle state") and `ask` ends the reverse card ("Which state is this?"); every term also
@@ -101,6 +104,8 @@ def C(topic, src, front, back=None, terms=None, ctx=None, ask="What is it called
             back = " · ".join(bold(t) for t, _ in terms)
         return dict(topic=topic, src=src, front=front, back=back, terms=terms, ctx=ctx, ask=ask)
     assert back, f"card {front[:40]!r} needs a back"
+    if uml:   # a UML class diagram card (2026-12-30): the back says what to draw, the diagram (cards/uml.py) shows it
+        return dict(topic=topic, src=src, front=front, back=back, uml=uml)
     return dict(topic=topic, src=src, front=front, back=back)
 
 

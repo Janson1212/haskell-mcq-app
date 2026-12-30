@@ -69,6 +69,9 @@ p code,li code,.why code,.explain code,.prompt code,.opt-text code,.refcard code
   align-items:center;justify-content:center;gap:6px;color:var(--ink-2);cursor:pointer;padding:0 10px;font-size:15px}
 .iconbtn:active{background:var(--rule-2)}
 .iconbtn svg{width:22px;height:22px}
+.iconbtn.undo{color:var(--accent);font-weight:600}   /* Back to the last card (2026-12-30) */
+.btn.undo{margin:16px auto 0;max-width:320px}
+.btn.undo svg{width:20px;height:20px;flex:none}
 .bar{height:4px;background:var(--rule-2);border-radius:4px;overflow:hidden}
 .bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
 
@@ -283,6 +286,16 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
   white-space:pre-wrap;overflow-wrap:anywhere}
 .fc-ans code{background:var(--card)}
 .fc-src{font-size:13px;color:var(--ink-3);margin:12px 0 0}
+/* UML class diagram on a card's back (2026-12-30): drawn by cards/uml.py at its own size, swiped sideways when wider */
+.fc-uml{margin:14px 0 0;padding:8px;background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow-x:auto;scrollbar-width:thin}
+.uml-svg{display:block;font:11px/1 var(--sans);color:var(--ink)}
+.uml-svg .bx,.uml-svg .hd{fill:var(--card);stroke:currentColor;stroke-width:1.2}
+.uml-svg .ln{fill:none;stroke:currentColor;stroke-width:1.2}
+.uml-svg .da{stroke-dasharray:5 3}
+.uml-svg text{fill:currentColor}
+.uml-svg .nm{font-weight:600}
+.uml-svg .it{font-style:italic}
+.uml-svg .st,.uml-svg .lb,.uml-svg .lg{fill:var(--ink-3);font-size:10px}
 .fc-more{display:block;width:100%;min-height:48px;margin:14px 0 0;padding:0 14px;border-radius:10px;border:1px solid var(--accent);
   background:var(--card);color:var(--accent);font:600 15px/1 var(--sans);cursor:pointer}
 .fc-terms{margin:14px 0 0;padding:0;list-style:none}
@@ -373,6 +386,7 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
     <button class="iconbtn" id="btn-quit" aria-label="End round">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
+    <button class="iconbtn undo" id="btn-undo" type="button" hidden aria-label="Back to the last card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Back</button>
     <div style="flex:1;min-width:0">
       <div class="bar" aria-hidden="true"><i id="q-bar"></i></div>
     </div>
@@ -404,6 +418,7 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
     <div class="score">
       <div class="big" id="end-score">0<small>/10</small></div>
       <div class="tone" id="end-tone"></div>
+      <button class="btn ghost undo" id="end-undo" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Back to the last card</button>
     </div>
     <h3 class="sec" id="end-missed-h">Missed</h3>
     <div class="panel" id="end-missed"></div>
@@ -812,6 +827,7 @@ function optsHTML(q,order,multi,sel,reveal){
 function renderQ(){
   stopTimer();
   var q=BY_ID[R.ids[R.i]], n=R.ids.length;
+  $("btn-undo").hidden=!canUndo(R);
   if(q.card){ renderCard(q); return; }
   $("q-card").hidden=true; $("q-card").innerHTML=""; $("q-prompt").hidden=false; $("btn-prev").textContent="Previous";
   $("s-quiz").classList.toggle("rich",q.rich);
@@ -873,10 +889,12 @@ function flipCard(){
   $("fc-flip").disabled=true; $("fc-tap").hidden=true;
   back.className="fcard fc-ans";
   back.innerHTML='<span class="fc-l">Answer</span><div class="fc-back" id="fc-back">'+md(q.back,q.rich)+'</div>'+
+    (q.uml?'<div class="fc-uml" id="fc-uml">'+q.uml+'</div><div class="swipe" id="fc-swipe" hidden>Swipe the diagram sideways to see the rest →</div>':'')+
     (q.terms.length?'<button type="button" class="fc-more" id="fc-more">'+(q.rev?"More detail: the whole family":"More detail: what each one means")+'</button>':'')+
     '<p class="fc-src">'+esc(q.src)+(q.url?'<br><a class="klink" href="'+esc(q.url)+'" target="_blank" rel="noopener">Read more: '+esc(q.site||"online")+' ›</a>':'')+'</p>';
   $("q-card").appendChild(back);
   if(q.terms.length) $("fc-more").onclick=function(){ showTerms(q); };
+  if(q.uml){ var u=$("fc-uml"); $("fc-swipe").hidden=u.scrollWidth<=u.clientWidth+2; }
   $("btn-prev").hidden=false; $("btn-prev").disabled=false; $("btn-prev").textContent="Again";
   $("btn-next").textContent="Got it";
   say(plain(q.back));
@@ -896,10 +914,32 @@ function showTerms(q){   // term cards (2026-12-29): each exact name with its me
 function gradeCard(ok){
   if(!onCard()||!R.flip||R.answers.length>R.i) return;
   var q=BY_ID[R.ids[R.i]];
+  (R.undo||(R.undo=[])).push({k:R.answers.length,id:q.id,rec:S.q[q.id]?JSON.stringify(S.q[q.id]):null,days:JSON.stringify(S.days)});
   R.answers.push({id:q.id,ok:ok,timeout:false});
   record(q.id,ok); save();
   if(R.i+1<R.ids.length){ R.i++; renderQ(); window.scrollTo(0,0); }
   else endRound();
+}
+/* ---------- Back to the last card (2026-12-30): undo a Got it / Again tapped by mistake ---------- */
+// gradeCard() keeps what the card's progress (and the streak) was before; Back puts it back, drops the
+// answer from the round and shows that card again, already flipped, to grade again. Steps back through
+// cards only: a question's answer stays locked. Also offered on the end screen when the last item was a card.
+function canUndo(r){ var u=r&&r.undo; return !!(u&&u.length&&u[u.length-1].k===r.answers.length-1); }
+function undoCard(){
+  var fromEnd=!R&&LAST&&LAST.r;
+  if(fromEnd){ R=LAST.r; LAST=null; }
+  if(!canUndo(R)){ if(fromEnd) R=null; return; }
+  var u=R.undo.pop();
+  R.answers.pop();
+  if(u.rec) S.q[u.id]=JSON.parse(u.rec); else delete S.q[u.id];
+  S.days=JSON.parse(u.days); syncChanged(); save();
+  R.i=u.k;
+  if(fromEnd){
+    try{ if(!(history.state&&history.state.s==="quiz")) history.pushState({s:"quiz"},""); }catch(e){}
+    show("s-quiz");
+  }
+  window.scrollTo(0,0); renderQ(); flipCard();
+  say("Back to card "+(R.i+1)+". Grade it again.");
 }
 function tapOpt(pos,b,multi){
   if(!R) return;
@@ -1063,7 +1103,9 @@ function endRound(){
   var tagsOf=function(q){ return sp?[unitCfg(sp,unitOf(sp,q))[3]]:q.tags; };   // My weeks: one row per ticked unit
   a.forEach(function(x){ tagsOf(BY_ID[x.id]).forEach(function(t){ if(!tags[t]){tags[t]={r:0,n:0};tagOrder.push(t);} tags[t].n++; if(x.ok) tags[t].r++; }); });
   var missed=a.filter(function(x){return !x.ok;}).map(function(x){return x.id;});
-  LAST={mode:R.mode,paper:R.paper,exam:exam,score:exam?score*MK(R.paper):score,n:exam?n*MK(R.paper):n,missed:missed,tags:tags,tagOrder:tagOrder,date:today()};
+  LAST={mode:R.mode,paper:R.paper,exam:exam,score:exam?score*MK(R.paper):score,n:exam?n*MK(R.paper):n,missed:missed,tags:tags,tagOrder:tagOrder,date:today(),
+        r:canUndo(R)?R:null};   // kept so the end screen can step back into the round
+  $("end-undo").hidden=!LAST.r;
   R=null; syncNow();
   var p=PP[LAST.paper];
   $("end-title").firstChild.textContent=exam?"Paper marked":"Round complete";
@@ -1253,6 +1295,8 @@ $("set-mix").querySelectorAll("button").forEach(function(b){ b.onclick=function(
 $("btn-next").onclick=next;
 $("btn-prev").onclick=prev;
 $("btn-quit").onclick=leaveRound;
+$("btn-undo").onclick=undoCard;
+$("end-undo").onclick=undoCard;
 $("btn-home").onclick=function(){ if(LAST) setPaper(LAST.paper); goHome(); };
 $("btn-retry").onclick=function(){ if(LAST&&LAST.missed.length) startRound("retry",shuffle(LAST.missed)); };
 $("btn-copy").onclick=copyResults;

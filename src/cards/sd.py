@@ -361,4 +361,22 @@ C("W9", "sd-collections", "Which Set implementations does Java have, and how doe
          ("`TreeSet`", "A Set ordered by value."),
          ("`LinkedHashSet`", "A Set in insertion order.")],
   ctx="Java Set implementation", ask="Which implementation is this?"),
+# ---------------------------------------------------------------- UML class diagrams to draw (added 2026-12-30)
+# Each back says what to draw; the diagram itself is cards/uml.py, copied from the slides' generic diagram.
+C("W7", "sd-factory", "Draw the Unified Modeling Language (UML) class diagram of the Factory method pattern, as on the slides.",
+  "**Creator** (abstract, in italics) has the abstract `factoryMethod() : Product` and `anotherMethod()`. **ConcreteCreator** extends Creator and "
+  "overrides `factoryMethod()`. **ConcreteProduct** extends the abstract **Product**. An arrow goes from ConcreteCreator to ConcreteProduct, "
+  "the class it creates.", uml="factory"),
+C("W7", "sd-builder-singleton", "Draw the Unified Modeling Language (UML) class diagram of the Builder pattern, as on the slides.",
+  "**Director** has `construct()` and a hollow diamond (has-a) on its line to **Builder**, an `<<interface>>` with `buildPart()`. "
+  "**ConcreteBuilder** realizes Builder (dashed line, hollow triangle) with `buildPart()` and `getPart()`, and a dashed arrow goes to the "
+  "**Product** it builds.", uml="builder"),
+C("W8", "sd-decorator-command", "Draw the Unified Modeling Language (UML) class diagram of the Decorator pattern, as on the slides.",
+  "**Component** is an `<<interface>>` with `methodA()` and `methodB()`. **ConcreteComponent1**, **ConcreteComponent2** and the abstract "
+  "**Decorator** implement it (dashed line, hollow triangle). Decorator also has an arrow back to Component: **HAS-A**. "
+  "**ConcreteDecoratorA** and **ConcreteDecoratorB** extend Decorator and hold `wrappedObject : Component`.", uml="decorator"),
+C("W8", "sd-decorator-command", "Draw the Unified Modeling Language (UML) class diagram of the Command pattern, as on the slides.",
+  "**Invoker** has `setCommand()` and an arrow to **Command**, an `<<interface>>` with `execute()` and `undo()`. **ConcreteCommand** "
+  "implements Command (dashed line, hollow triangle) and has an arrow to **Receiver**, which has `action()`. **Client** has arrows "
+  "to the Receiver and the ConcreteCommand.", uml="command"),
 ]

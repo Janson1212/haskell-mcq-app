@@ -658,3 +658,18 @@ Glossary additions: OWASP (confirmed above), SDLC, JVM, IP, AP, PA, UA, RH: stan
 | SC4-47 risk treatment | H14 s24 | read |
 | SC4-48 design principles | H13 s15 | read |
 | SC3-19 Dolev-Yao rule names | Ch06 p237 | read |
+
+# UML class diagram cards (added 2026-12-30)
+
+The ECM2414 exam can ask for a diagram drawn by hand, marked on the right classes, responsibilities and relationships. Four Cards-deck cards ask for the class diagram of a pattern; the back says what to draw and shows the diagram, drawn by `src/cards/uml.py` from the slide's own **generic** diagram (the same class names, compartments, methods and line styles). The slides were rendered to images with PyMuPDF and looked at on 2026-12-30. Every class name, method and label in a diagram passes the word check against its knowledge card, and each knowledge card was extended from the slide:
+
+| Card | Diagram | Slide | Differences from the slide |
+|---|---|---|---|
+| sd-factory | Factory method | Design Patterns1 s20 | none |
+| sd-builder-singleton | Builder | Design Patterns2 s4 | none |
+| sd-decorator-command | Decorator | Design Patterns3 s11 | the lines from ConcreteComponent1, ConcreteComponent2 and Decorator to the `<<interface>>` Component are dashed (realization) where the slide draws them solid; the slide's example labels (Beverage, Mocha...) are left out, since the roles cards cover them |
+| sd-decorator-command | Command | Design Patterns3 s18 | ConcreteCommand to the `<<interface>>` Command is dashed (realization) where the slide draws it solid; the example labels (Light, Remote Controller...) are left out |
+
+**Abstract Factory** (Design Patterns1 s24) also has a diagram on the slides. It was left out: its nine classes and crossing lines could not be drawn legibly at phone size.
+
+The key under each diagram (which line means which relationship) is not on the slides. It was checked against [Class diagram](https://en.wikipedia.org/wiki/Class_diagram) (Wikipedia, opened 2026-12-30), "Relationships": generalization/inheritance is a hollow triangle at the superclass end; realization is a dashed line with a hollow triangle at the interface end; an association is a solid line, an open arrowhead showing it can be navigated that way; a dependency is a dashed line with an open arrow from client to supplier; aggregation is a hollow diamond at the containing class. That page does not say abstract classes are written in italics; that convention is taken from the slides, which put the abstract Creator and Product in italics (Design Patterns1 s18, s20).

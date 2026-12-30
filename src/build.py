@@ -24,6 +24,7 @@ from sd.know import SD_KNOW  # noqa: E402
 from sec.topics import SEC_BANK  # noqa: E402
 from sec.know import SEC_KNOW  # noqa: E402
 from cards.check import unsupported, number, reverse  # noqa: E402
+from cards import uml as UML  # noqa: E402
 from cards.clarity import problems as clarity, gloss_text  # noqa: E402
 from cards.hs import HS_CARDS  # noqa: E402
 from cards.db import DB_CARDS  # noqa: E402
@@ -313,6 +314,11 @@ def validate_cards(ids):
             if c.get("terms"):
                 names = [t for t, _ in c["terms"]]
                 assert len(set(names)) == len(names) and len(names) >= 2, f"{i}: a term card needs 2+ different terms"
+            if c.get("uml"):
+                if c["uml"] not in UML.DIAGRAMS:
+                    problems.append(f"{i}: unknown UML diagram {c['uml']!r}")
+                else:
+                    problems += [f"{i}: {p}" for p in UML.problems(c["uml"])]
             unclear = clarity(c)
             if unclear:
                 problems.append(f"{i} {c['front'][:50]!r}: UNCLEAR: {'; '.join(unclear)}")
@@ -356,6 +362,20 @@ def self_test_cards():
                 if not unsupported(dict(c, terms=planted), card_source(course, c["src"])[0]):
                     missed.append(c["id"] + " (meaning)")
     assert not missed, f"card self-test: the word check did NOT catch {missed}"
+    # a diagram card (2026-12-30): a class and a method planted in its diagram must be caught too
+    for pid, deck in CARD_DECKS:
+        course = CARD_META[pid]["course"]
+        for c in (c for c in deck if c.get("uml")):
+            d = UML.DIAGRAMS[c["uml"]]
+            keep = d["classes"]
+            d["classes"] = dict(keep, ZanzibarQuokka=dict(x=0, y=0, w=10, ops=[("quokkaMethod()", False)]))
+            try:
+                if not unsupported(c, card_source(course, c["src"])[0]):
+                    missed.append(c["id"] + " (diagram)")
+            finally:
+                d["classes"] = keep
+            n += 1
+    assert not missed, f"card self-test: the word check did NOT catch a planted diagram class in {missed}"
     # the clarity check: a bare label, a fragment answer and an unexplained acronym must each be caught on every card
     for _, deck in CARD_DECKS:
         for c in deck:
@@ -374,7 +394,8 @@ def pack_card(c, course, chips):
     return {"id": c["id"], "card": True, "topic": c["topic"], "tags": [chips[c["topic"]]], "front": c["front"],
             "back": c["back"], "src": label, "url": url, "site": site(url) if url else "", "name": name if len(name) <= 60 else name[:57] + "...",
             "explain": "", "code": "", "options": [],
-            "terms": c.get("terms") or c.get("family") or [], "pick": c.get("pick", -1), "rev": bool(c.get("rev"))}
+            "terms": c.get("terms") or c.get("family") or [], "pick": c.get("pick", -1), "rev": bool(c.get("rev")),
+            "uml": UML.svg(c["uml"]) if c.get("uml") else ""}
 
 
 # ------------------------------------------------------------------ Haskell (unchanged)

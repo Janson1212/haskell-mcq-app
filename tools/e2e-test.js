@@ -34,7 +34,7 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); p.on('pageerror', e => errs.push(String(e)));
   p.on('dialog', d => d.accept());
   await p.goto(URL); await p.waitForTimeout(500);
-  const noHScroll = async (tag) => { const r = await p.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth, [...document.querySelectorAll('body *')].filter(e => e.offsetParent !== null && e.getBoundingClientRect().right > 361 && !e.closest('.dock') && !e.closest('pre.code')).map(e => e.tagName + '.' + e.className).slice(0, 3)]); ok(r[0] <= 360 && r[1] <= 360 && r[2].length === 0, `h-scroll on ${tag}: ${JSON.stringify(r)}`); };
+  const noHScroll = async (tag) => { const r = await p.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth, [...document.querySelectorAll('body *')].filter(e => e.offsetParent !== null && e.getBoundingClientRect().right > 361 && !e.closest('.dock') && !e.closest('pre.code') && !e.closest('.fc-uml')).map(e => e.tagName + '.' + e.className).slice(0, 3)]); ok(r[0] <= 360 && r[1] <= 360 && r[2].length === 0, `h-scroll on ${tag}: ${JSON.stringify(r)}`); };
   const tapSizes = async (tag) => { const s = await p.evaluate(() => [...document.querySelectorAll('button, a, summary')].filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return [b.id || b.className || b.textContent.trim().slice(0, 20), Math.round(r.height), Math.round(r.width)]; }).filter(x => x[1] < 44 || x[2] < 44)); ok(!s.length, `small taps on ${tag}: ${JSON.stringify(s)}`); };
   const shown = async () => p.evaluate(() => ({
     fb: document.getElementById('q-fb').innerHTML.length, marked: document.querySelectorAll('.is-right,.is-wrong').length,
@@ -225,7 +225,7 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
   ok(await p.locator('#s-home.on').count() === 1, 'leave exam');
 
   // ================= Part E: every flashcard of every course's deck: hidden back, flip, self-grade, score, Again pile
-  const shotTerms = {};
+  const shotTerms = {}, shotUml = {};
   const cardText = (c, s) => c === 'hs' ? s.replace(/`/g, '') : plain(s);   // what the page shows as text
   // 2026-12-29: every deck of kind "cards", so the Names decks (reverse term cards) are walked too
   ok(['db', 'sd', 'sec'].every(c => DATA.papers.some(x => x.course === c && x.kind === 'cards' && x.tab === 'Names')), 'db, sd, sec each have a Names deck');
@@ -271,6 +271,13 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
           ok(det.n === c.terms.length && det.pick === c.pick && norm(det.first) === norm(cardText(cid, c.terms[0][0])), `${c.id}: More detail list ${JSON.stringify(det)}`);
           if (!shotTerms[deck.id]) { await noHScroll('terms ' + c.id); await tapSizes('terms ' + c.id); await p.screenshot({ path: SH + `16b-terms-${deck.id}.png`, fullPage: true }); shotTerms[deck.id] = true; }
         } else ok(await p.locator('#fc-more').count() === 0, `${c.id}: no More detail on a plain card`);
+        // 2026-12-30: a UML card shows its class diagram under the answer, inside a box that scrolls sideways, not the page
+        const uml = await p.evaluate(() => { const u = document.getElementById('fc-uml'); return u ? { svg: u.querySelectorAll('svg.uml-svg').length,
+          boxes: u.querySelectorAll('rect.bx').length, w: u.clientWidth, sw: u.scrollWidth, swipe: !document.getElementById('fc-swipe').hidden } : null; });
+        if (c.uml) {
+          ok(uml && uml.svg === 1 && uml.boxes === (c.uml.match(/class="bx"/g) || []).length && uml.boxes >= 4 && uml.swipe === (uml.sw > uml.w + 2), `${c.id}: UML diagram ${JSON.stringify(uml)}`);
+          if (!shotUml[c.id]) { await noHScroll('uml ' + c.id); await p.screenshot({ path: SH + `21-uml-${c.id}.png`, fullPage: true }); shotUml[c.id] = true; }
+        } else ok(uml === null, `${c.id}: a diagram on a card without one`);
         ok(post.src.includes(c.src) && post.links.length === (c.url ? 1 : 0) && post.links.every(u => u === c.url), `${c.id}: source line ${JSON.stringify(post)}`);
         ok(post.next === 'Got it' && post.prev === 'Again' && !post.prevHidden, `${c.id}: grade buttons ${JSON.stringify(post)}`);
         if (i === 0) { await noHScroll('card back ' + c.id); await tapSizes('card back ' + c.id); }
@@ -291,6 +298,9 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
       }
     }
     console.log(`${deck.id}: distinct cards seen: ${seen.size} of ${deck.questions.length} in ${rounds} rounds`);
+    const umlCards = deck.questions.filter(c => c.uml).map(c => c.id);
+    ok(umlCards.every(id => shotUml[id]), `${deck.id}: UML cards not checked: ${umlCards.filter(id => !shotUml[id])}`);
+    if (deck.id === 'sdf') ok(umlCards.length === 4, `sdf: ${umlCards.length} UML cards, expected 4`);
     ok(seen.size === deck.questions.length, `not all ${deck.id} cards shown: ${seen.size}`);
     const again = Object.values(model).filter(r => r.pending).length;
     ok(await p.textContent('#st-review') === String(again), `${deck.id}: Again pile on home ${await p.textContent('#st-review')}, expected ${again}`);
@@ -299,6 +309,44 @@ const total = DATA.papers.reduce((n, p) => n + p.questions.length, 0);
       ok(!!c && model[c.id] && model[c.id].pending, `${deck.id}: Again-pile round showed a card not in the pile`);
       await p.click('#btn-quit'); if (await p.locator('#s-end.on').count()) await p.click('#btn-home');
     }
+  }
+
+  // ================= Part E2 (2026-12-30): Back to the last card undoes a mis-tapped Got it / Again
+  {
+    const deck = DATA.papers.find(x => x.kind === 'cards'), cid = deck.course;
+    const byFront = new Map(deck.questions.map(c => [norm(cardText(cid, c.front)), c]));
+    const store = () => p.evaluate(() => JSON.parse(localStorage.getItem('com2413-ch7-quiz-v1')));
+    const front = async () => byFront.get(norm(await p.textContent('#fc-front'))) || {};
+    const btns = () => p.evaluate(() => ({ next: document.getElementById('btn-next').textContent, prev: document.getElementById('btn-prev').textContent,
+      back: !!document.getElementById('fc-back'), count: document.getElementById('q-count').textContent }));
+    await p.click('#c-' + cid); await p.click('#p-' + deck.id); await p.waitForTimeout(150);
+    await p.click('#m-mixed');
+    ok(await p.locator('#btn-undo:visible').count() === 0, 'undo: no Back on the first card');
+    const c1 = await front(), before = await store();
+    await p.click('#btn-next'); await p.click('#btn-next');   // the double tap: flip, then Got it
+    const c2 = await front();
+    ok(c2.id && c2.id !== c1.id && await p.locator('#btn-undo:visible').count() === 1, 'undo: Back shows on the next card');
+    await noHScroll('undo card'); await tapSizes('undo card'); await p.screenshot({ path: SH + '19-card-undo.png' });
+    await p.click('#btn-undo');
+    let after = await store(), b1 = await btns();
+    ok((await front()).id === c1.id && b1.back && b1.next === 'Got it' && b1.prev === 'Again' && b1.count.startsWith('1 /'), 'undo: back on the first card, flipped ' + JSON.stringify(b1));
+    ok(JSON.stringify(after.q[c1.id]) === JSON.stringify(before.q[c1.id]) && JSON.stringify(after.days) === JSON.stringify(before.days), 'undo: progress put back as it was');
+    ok(await p.locator('#btn-undo:visible').count() === 0, 'undo: no Back once on the first card again');
+    await p.click('#btn-prev');   // Again, as meant
+    after = await store();
+    ok(after.q[c1.id].pending && after.q[c1.id].wrong === ((before.q[c1.id] || {}).wrong || 0) + 1 && after.q[c1.id].seen === ((before.q[c1.id] || {}).seen || 0) + 1, 'undo: regraded once as Again');
+    ok((await front()).id === c2.id, 'undo: Again moves on to the same next card');
+    const before2 = await store();
+    await p.click('#btn-next'); await p.click('#btn-next'); await p.click('#btn-quit');   // mis-tap, then the round ends
+    ok(await p.locator('#s-end.on').count() === 1 && await p.locator('#end-undo:visible').count() === 1, 'undo: end screen offers Back');
+    await tapSizes('undo end'); await p.screenshot({ path: SH + '20-end-undo.png', fullPage: true });
+    await p.click('#end-undo');
+    const b2 = await btns();
+    ok(await p.locator('#s-quiz.on').count() === 1 && (await front()).id === c2.id && b2.back && b2.count.startsWith('2 /'), 'undo: end screen back to the last card ' + JSON.stringify(b2));
+    ok(JSON.stringify((await store()).q[c2.id]) === JSON.stringify(before2.q[c2.id]), 'undo from the end: progress put back');
+    await p.click('#btn-prev'); await p.click('#btn-quit');
+    ok(await p.textContent('#end-score') === '0/2' && await p.locator('#end-undo:visible').count() === 1, 'undo: round scored after regrading ' + await p.textContent('#end-score'));
+    await p.click('#btn-home');
   }
 
   // ================= Part F: "My weeks": tick some units; mixed / questions-only / cards-only rounds stay inside them
