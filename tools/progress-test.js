@@ -48,6 +48,14 @@ const near = (w, v) => Math.abs(parseFloat(w) - v) < 0.05;
     const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g); if (!m) return -1;
     const L = m.slice(0, 3).map(v => { v = v / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
     return .2126 * L[0] + .7152 * L[1] + .0722 * L[2]; }, sel);
+  // hue in degrees (0-360) of an element's background colour
+  const hue = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return -1;
+    const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g); if (!m) return -1;
+    const [r, g, b] = m.slice(0, 3).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (!d) return -1;
+    const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360; }, sel);
+  const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
 
   // ---- overall bar, at the top
   const ov = await box('#ov'), courses = await box('#courses');
@@ -66,6 +74,9 @@ const near = (w, v) => Math.abs(parseFloat(w) - v) < 0.05;
   const ls = await lum('#ov-seen'), lm = await lum('#ov-mast'), lt = await lum('#ov .pbar');
   ok(ls > lm * 2.5, `light: seen (${ls.toFixed(3)}) should be much brighter than mastered (${lm.toFixed(3)})`);
   ok(Math.abs(lt - ls) > 0.1 && Math.abs(lt - lm) > 0.3, `light: fills stand out from the track (${lt.toFixed(3)})`);
+  // 2026-12-31: dark-blue on light-blue was still hard to tell apart, so mastered is a different colour family
+  const lhs = await hue('#ov-seen'), lhm = await hue('#ov-mast');
+  ok(lhm >= 0 && hueGap(lhs, lhm) >= 60, `light: mastered hue (${lhm.toFixed(0)}) should differ from seen hue (${lhs.toFixed(0)}) by 60+ degrees`);
 
   // ---- each course tab has its own bar
   for (const c of DATA.courses) {
@@ -110,6 +121,8 @@ const near = (w, v) => Math.abs(parseFloat(w) - v) < 0.05;
   const ds = await lum('#ov-seen'), dm = await lum('#ov-mast'), dt = await lum('#ov .pbar');
   ok(ds > dm * 2, `dark: seen (${ds.toFixed(3)}) should be much brighter than mastered (${dm.toFixed(3)})`);
   ok(dm > dt * 2, `dark: mastered (${dm.toFixed(3)}) should still stand out from the track (${dt.toFixed(3)})`);
+  const dhs = await hue('#ov-seen'), dhm = await hue('#ov-mast');
+  ok(dhm >= 0 && hueGap(dhs, dhm) >= 60, `dark: mastered hue (${dhm.toFixed(0)}) should differ from seen hue (${dhs.toFixed(0)}) by 60+ degrees`);
   // a mini bar's empty track must show against the tab strip behind it
   const tt = await lum('#c-db .pbar'), strip = await lum('#courses');
   ok(tt > strip * 1.5, `dark: tab track (${tt.toFixed(3)}) visible on the tab strip (${strip.toFixed(3)})`);
