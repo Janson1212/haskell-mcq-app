@@ -9,6 +9,7 @@ An offline phone quiz (PWA) for four courses, used by one student on an Android 
 | Task | HANDOFF.md section |
 |---|---|
 | Sync to the student's PC (`tools/sync/`); reading his progress (`quiz-progress.md`) | the 2026-12-22 note at the top |
+| The Knowledge page: keyword flowcharts (`src/kw/`) | the 2026-12-31 note at the top |
 | Flashcards, card wording rules (`src/cards/`), term cards and Names decks | the 2026-12-29 and 2026-12-19 notes at the top |
 | My weeks (set papers) | the 2026-12-19 (evening) note |
 | What exists, the two repos | 1 |
@@ -39,7 +40,7 @@ An offline phone quiz (PWA) for four courses, used by one student on an Android 
 
 ## Verify before reporting
 
-- Build: `cd src && python build.py` (add `--ghc` to re-check Haskell answers, `--java` for the ECM2414 Java checks). It fails on any broken question or card.
+- Build: `cd src && python build.py` (add `--ghc` to re-check Haskell answers, `--java` for the ECM2414 Java checks, `--slides` to check the Knowledge keywords against the lecture PDFs). It fails on any broken question or card.
 - Phone test: serve `docs/` on a free port (e.g. `python -m http.server 8777 -d docs`) and run `node tools/e2e-test.js` with `APP_URL=http://localhost:8777/`. Look at the screenshots yourself.
 - **Ports already taken on this PC** (checked 2026-12-26): 8765 (Daily Goals coach), 8790 (this app's sync receiver), 8791 (weekly digest widget receiver), 8792 (Expo builds page). `tools/sync-test.js` hard-codes 8791 and 8792, so while those run it talks to the wrong servers: stop them first or change its ports, and don't trust its result otherwise.
 - This PC: GHC 9.4.7 is in `C:\ghcup\bin`; Playwright is installed outside the repo (set `NODE_PATH`). `HANDOFF.md`'s `python3` is `python` here.

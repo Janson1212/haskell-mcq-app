@@ -1,0 +1,1146 @@
+# intro | Files and the DBMS | Week 1 · L01–02 | so the data is described in levels
+= Why databases exist
+: file
+: [Its four problems] dup, ddep, fmt, prolif < file : causes
+: dbms < ^ : solved by
+: database < dbms : manages | dbapp < dbms : serves
+: [People around it] dba, designer, dev, enduser < database, dbapp : run and used by
+
+@ file | File-based system | file-based | L02 s5-11
+Each program defines and manages its own data in its own files.
++ The end user has total control of the stored data
++ Applications and files can be optimised for one particular task
+- Data duplication, data dependence, incompatible file formats and proliferation of programs
+
+@ dup | Data duplication | file-based, dbms-pros-cons
+The same record is kept in several files, so the copies can disagree.
+- Copies become inconsistent when a change is not made to all of them
+~ redund
+* Writing your base coordinates in three books: move house, update one book, and now two of them lie.
+! become, inconsistent
+
+@ ddep | Data dependence | file-based
+The structure of a record is fixed inside the programs, so changing it forces changes to the programs, even ones that never use the new field.
+~ dind
+! fixed, inside
+
+@ fmt | Incompatible file formats | file-based
+One department's files must be translated before another department can use them.
+
+@ prolif | Proliferation of programs | file-based
+Every new question about the data needs another application program.
+~ sql
+
+@ dbms | DBMS | dbms-pros-cons, db-terms | L02 s13-31
+Database Management System: the software that manages and controls access to the database. It lets users define, create, maintain and control access to it.
++ Control of data redundancy, and data consistency (one copy, so one update)
++ Sharing of data, improved integrity and security, enforcement of standards
++ Data independence, increased concurrency, backup and recovery
+- Complexity, size, cost of the DBMS and cost of conversion
+- Performance: written for general use, so some applications run slower
+- Greater impact of failure, because everything is centralised
+~ cc, recovery, dsec
+
+@ database | Database | db-terms
+An organised collection of related data.
+~ schema, state
+
+@ dbapp | Database application | db-terms
+A program that interacts with the database at some point in its execution.
+
+@ dba | Database administrator | roles, dbms-pros-cons | L02 s15, s21-22; L19 s5
+The DBA is responsible for implementing and monitoring the database. The DBA account is also the central authority for security: it creates accounts, and grants and revokes privileges.
+~ grant
+! revokes
+
+@ designer | Database designer | roles
+Identifies the data, relationships and constraints, and maps the logical design onto tables, integrity constraints, storage structures and access methods.
+~ er, pdd
+
+@ dev | Application developer | roles
+Uses a programming language such as Java or C++ to provide the functionality that end-users need.
+
+@ enduser | End-user | roles
+Runs the applications to use the data.
+~ external
+
+# arch | Architecture and data models | Week 2 · L03 | the conceptual model is drawn as an ER diagram
+= Three-level architecture
+: abstraction | dind
+: ansi < abstraction, dind : both reached with
+: external < ansi : level 1 | conlevel < ansi : level 2 | internal < ansi : level 3
+: logind < external, conlevel : protects the views | phyind < conlevel, internal : protects the concepts
+= Structure and content
+: schema
+: state < schema : filled with data
+= Data models
+: datamodel
+: conmodel < datamodel : most abstract | logmodel < datamodel : how it is structured | phymodel < datamodel : how it is stored
+= The logical models
+: [A tree, a graph, or tables] hier, network, relmodel
+
+@ abstraction | Data abstraction | three-level
+Hide the storage details and present users with a conceptual view of the data.
+
+@ dind | Data independence | independence, three-level, dbms-pros-cons
+The upper levels are unaffected by changes to the lower ones, so programs need no change when the way the data is stored changes.
++ Improved maintenance: changes to the structure do not change the application programs
+
+@ ansi | ANSI-SPARC architecture | three-level
+The three-level architecture: external, conceptual and internal. Its two objectives are data abstraction and data independence.
+* A Minecraft world: what you see on screen (external), the list of blocks and where they are (conceptual), and the region files on disk (internal).
+
+@ external | External level | three-level
+The view level, closest to the users: the part of the database that is relevant to each user.
+~ view
+
+@ conlevel | Conceptual level | three-level
+WHAT data is stored in the database and the relationships among it, with no storage details.
+~ conmodel
+
+@ internal | Internal level | three-level
+HOW the data is actually stored, and how files and indexes are organised.
+~ files, index
+
+@ logind | Logical data independence | independence
+The conceptual schema can change (add an entity, add an attribute) without changing the external schemas or the application programs.
+
+@ phyind | Physical data independence | independence
+The internal schema can change (a different file organisation, storage structure or storage device) without changing the conceptual schema.
+* Switching texture storage or disk does not change where your house stands in the world.
+
+@ schema | Database schema | schema-state
+The description of the structure of the database, for example `Department(dept_id, dept_name)`. It rarely changes.
+~ ddl
+
+@ state | Database state | schema-state
+The content of the database at one moment in time. It changes with every update.
+~ dml, consist
+
+@ datamodel | Data model | data-models | L03 s16-25
+A way to describe the data: a conceptual, a logical or a physical model, from the high-level structure down to how it is stored.
+! down
+
+@ conmodel | Conceptual data model | data-models
+Gives the high-level structure of the data, independent of any DBMS. The ER model (1976) is the example.
+~ er
+
+@ logmodel | Logical data model | data-models
+Describes the data as structures: a tree, a graph or tables.
+~ hier, network, relmodel
+
+@ phymodel | Physical data model | data-models
+Describes how the data is stored: record structures, orderings and access paths.
+- Highly dependent on the DBMS
+~ pdd
+
+@ hier | Hierarchical model | data-models
+A logical model in which the data is a tree: each node has only one parent.
+
+@ network | Network model | data-models
+A logical model in which the data is a graph: a node may have more than one parent.
+~ hier
+
+@ relmodel | Relational model | data-models
+A logical model in which the data is in tables. Proposed by Codd in 1970, and the most used.
+~ relation, rdbms
+
+# er | Entity-Relationship modelling | Weeks 2–3 · L04–05 | add inheritance and aggregation
+= Entities
+: er
+: entity < er : things to store
+: strong < entity : has its own key | weak < entity : depends on another
+= Relationships
+: relship
+: degree < relship : how many take part | recur < relship : with itself | mult < relship : how many of each
+: card < mult : the maximum | partic < mult : the minimum
+= Attributes
+: attr
+: [Special kinds] composite, multival, derived < attr : can be
+= Mistakes to look for
+: trap
+: fan < trap : ambiguous path | chasm < trap : missing path
+
+@ er | ER model | data-models, design-steps, er-basics | L04 s8-23
+The Entity-Relationship (ER) model describes the data as entity types, relationship types, attributes and constraints. It is a conceptual model, so it is independent of any DBMS.
+~ mapping, eer
+
+@ entity | Entity type | er-basics
+A group of objects with the same properties. It can be physical, like Student, or conceptual, like Viewing.
+* "Creeper" is the entity type; the one behind you is an entity occurrence.
+
+@ strong | Strong entity | weak-entity
+An entity that can be identified by its own primary key.
+~ pk
+
+@ weak | Weak entity | weak-entity
+An entity that is existence-dependent on another: its occurrences cannot be uniquely identified using only its own attributes, like a Client's Preference.
+~ mapweak
+
+@ relship | Relationship type | er-basics, er-attributes
+A meaningful association among entity types. It can have attributes of its own, but no candidate keys.
+~ entity
+
+@ degree | Degree of a relationship | er-basics
+The number of participating entity types: binary (2), ternary (3) or quaternary (4).
+~ mapcomplex, rsize
+
+@ recur | Recursive relationship | er-basics
+Relates occurrences of the same entity type, for example AcademicStaff supervises AcademicStaff. Role names tell the two sides apart.
+~ maprec, selfjoin
+
+@ mult | Multiplicity | multiplicity
+How many occurrences of one entity may relate to ONE occurrence of the other. Read it on the far side: `0..1` zero or one, `1..1` exactly one, `0..*` zero or more, `1..*` one or more.
+
+@ card | Cardinality | card-part
+The maximum values of the multiplicity on each side: 1:1, 1:\* or \*:\*.
+~ map11, map1m, mapmm
+
+@ partic | Participation | card-part
+The minimum values of the multiplicity: 0 means optional, 1 or more means mandatory. An entity's participation appears on the opposite side.
+~ map11, chasm
+
+@ attr | Attribute | er-attributes, er-basics | L04 s18
+A property of an entity or a relationship. `{PK}` marks the primary key.
+~ entity, relship
+
+@ composite | Composite attribute | er-attributes, map-other
+An attribute made of parts, listed indented below it: name is fName and lName. It is split into its simple parts when mapped to a relation.
+
+@ multival | Multi-valued attribute | er-attributes, map-other
+An attribute that can hold several values, with the range in brackets: `telNumber [1..3]`.
+~ mapmulti, nf1
+
+@ derived | Derived attribute | er-attributes, derived-data, map-other | L15 s12
+An attribute that can be calculated from other data. It is written with a `/`, as in `/ageAtRegister`.
+~ dstore
+
+@ trap | Connection trap | traps
+A place in an ER model where the path between related entities is ambiguous (fan trap) or does not exist (chasm trap).
+! place
+
+@ fan | Fan trap | traps
+May exist where two or more 1:\* relationships fan out from the same entity, so the path between certain occurrences is ambiguous. Fix: restructure, so the path runs Division → Branch → Staff.
+
+@ chasm | Chasm trap | traps
+May occur where a relationship with optional participation is part of the path, so the pathway does not exist for some occurrences. Fix: add the missing direct relationship (Branch Offers Property).
+* A rail line with one station that is optional: skip building it, and some villages cannot be reached at all.
+
+# eer | Enhanced ER | Week 3 · L06 | the diagram is turned into relations
+= Superclasses and subclasses
+: eer
+: [Top-down, or bottom-up] special, general < eer : adds
+: partcon < ^ : must every member join? | disjoint < ^ : can it be in several?
+= A relationship used as an entity
+: aggr
+
+@ eer | Enhanced ER model | aggregation, eer | L06 s3-15
+The ER model plus specialisation, generalisation and aggregation. How much of it to use is a subjective decision.
+! plus
+
+@ special | Specialisation | eer
+Maximises the differences between members of an entity by identifying their distinguishing characteristics (top-down).
+~ mapsub, disjoint
+
+@ general | Generalisation | eer
+Minimises the differences between entities by identifying their common characteristics (bottom-up).
+~ special
+
+@ aggr | Aggregation | aggregation
+An abstraction through which a relationship is treated as a higher-level entity, so that it can take part in another relationship.
+~ relship, eer
+
+@ partcon | Participation constraint | eer
+**Mandatory**: every superclass member is in some subclass. **Optional**: a member need not belong to any subclass.
+~ partic
+
+@ disjoint | Disjoint constraint | eer
+**Or** (disjoint): a member is in at most one subclass. **And** (nondisjoint): a member may be in several subclasses at once.
+~ partcon
+
+# rel | The relational model | Week 4 · L07 | keys say how ER becomes tables
+= Relations
+: relation
+: tuple < relation : rows | domain < relation : allowed values | rsize < relation : its size
+= Keys
+: candkey
+: pk < candkey : the chosen one | altkey < candkey : not chosen | compkey < candkey : 2+ attributes
+: fk < pk : points to it | surrogate < pk : or invent one
+= Integrity
+: integrity
+: entint < integrity : for keys | refint < integrity : for foreign keys | domcon < integrity : for values
+
+@ relation | Relation | relation-terms, relation-props
+A table with specific properties: a distinct name, one atomic value in each cell, distinct attribute names, no duplicate tuples, and no significance in the order of attributes or tuples.
+~ base, nf1
+
+@ tuple | Tuple | relation-terms, relation-props
+A row of a relation. Every tuple is distinct.
+
+@ domain | Domain | integrity, relation-props
+The set of allowable values for an attribute. All values of an attribute come from the same domain.
+~ domcon
+
+@ rsize | Degree and cardinality | relation-terms
+Of a relation: degree is the number of attributes, cardinality is the number of tuples.
+~ card
+
+@ candkey | Candidate key | keys
+A minimal set of attributes whose values uniquely identify each occurrence. It can never contain a NULL.
+~ bcnf, unique
+
+@ pk | Primary key | keys, constraints
+The candidate key chosen to identify each occurrence. Prefer one that is short, has few attributes and is certain to stay unique. A table has only one.
+
+@ altkey | Alternate key | keys
+A candidate key that was not chosen as the primary key.
+
+@ compkey | Composite key | keys
+A key with two or more attributes.
+~ partdep
+
+@ fk | Foreign key | keys, constraints
+An attribute, or set of attributes, in one relation that matches the primary key of another. In SQL: `FOREIGN KEY (col) REFERENCES parent(col)`.
+~ refint, fkact, map1m
+* A sign in your base that says "see chest 42": it is only useful while chest 42 exists.
+
+@ surrogate | Surrogate key | pdd | L15 s11
+A key added to the table just to identify the rows, such as OrderDetailID, instead of using the attributes OrderID and ProductID.
+~ autoinc
+! attributes, identify, rows
+
+@ integrity | Integrity constraints | integrity | L07 s15-20
+Restrictions placed on the values of attributes. They are all enforced in the DDL.
+~ constraint, dcia
+
+@ entint | Entity integrity | integrity
+No two tuples have identical candidate-key values, and no attribute of a candidate key may be NULL.
+~ candkey
+
+@ refint | Referential integrity | integrity
+A foreign key value must either match a primary key value in its home relation or be NULL.
+
+@ domcon | Domain constraint | integrity
+Each value must come from the attribute's set of allowable values, for example age in 16-30.
+~ check
+
+# map | From ER to tables | Week 4 · L08 | then remove the redundancy
+: mapping
+: map1m < mapping : 1 to many | mapmm < mapping : many to many | map11 < mapping : 1 to 1
+: [Special cases follow the same ideas] maprec, mapcomplex, mapweak, mapmulti, mapsub < map1m, mapmm, map11
+
+@ mapping | Mapping ER to relations | map-binary, map-other | L08 s2-7
+Logical design: each entity becomes a relation with its simple attributes and a primary key, and each relationship becomes a foreign key or a new relation.
+
+@ map1m | Mapping one-to-many | map-binary
+The many side (the child) gets the foreign key.
+
+@ mapmm | Mapping many-to-many | map-binary
+Create a new relation whose primary key combines both primary keys (both are also foreign keys), plus any relationship attributes.
+~ compkey
+
+@ map11 | Mapping one-to-one | map-binary
+Mandatory on both sides: combine into one relation. Mandatory on one side: that entity receives the foreign key. Optional on both sides: the foreign key may go on either side.
+
+@ maprec | Mapping a recursive relationship | map-other
+1:1 and 1:\* use a foreign key to the same relation; \*:\* needs a new relation with two foreign keys to it.
+
+@ mapcomplex | Mapping a complex relationship | map-other
+An n-ary relationship becomes a new relation holding copies of the participants' keys. The keys on the many sides form its primary key.
+
+@ mapweak | Mapping a weak entity | map-other
+Its primary key is its owner's primary key plus its own discriminator.
+! plus
+
+@ mapmulti | Mapping a multi-valued attribute | map-other | L08 s29
+The attribute becomes its own relation, following the rule for a 1:\* or \*:\* relationship.
+
+@ mapsub | Mapping a superclass | map-subclass
+Keep only the subclasses, only the superclass, or both. Keeping both: each subclass relation has its own attributes plus the superclass key, which is its primary key and also a foreign key.
+~ general
+
+# norm | Normalisation | Week 5 · L09 | clean relations can be queried with algebra
+= The problem
+: redund
+: insanom < redund : adding fails | modanom < redund : changing many | delanom < redund : losing facts
+: norm < insanom, modanom, delanom : removed by
+= Dependencies
+: fd
+: determ < fd : its left side
+: fulldep < determ : needs all of it | partdep < determ : needs a part | transdep < determ : goes via another
+= The normal forms
+: nf1
+: nf2 < nf1 : remove partial dependencies
+: nf3 < nf2 : remove transitive dependencies
+: bcnf < nf3 : every determinant is a candidate key
+
+@ redund | Redundancy | anomalies
+The same fact is stored many times.
+- Causes insertion, modification and deletion anomalies
+~ denorm
+
+@ insanom | Insertion anomaly | anomalies
+You cannot add a fact without another unrelated one: a new card holder with no transaction yet.
+
+@ modanom | Modification anomaly | anomalies
+One fact stored many times must be changed everywhere, like changing Jay Smith's surname.
+
+@ delanom | Deletion anomaly | anomalies
+Deleting one fact loses another: deleting Sam Jones's only transaction loses Sam Jones.
+
+@ norm | Normalisation | anomalies, normal-forms, denormalise | L09 s4, s22-23; L12 s14
+A technique for producing a set of relations with desired properties, by moving through the normal forms.
++ Removes redundancy and the insertion, modification and deletion anomalies
+- Related data ends up in separate tables, so queries need joins
+~ nf1, nf3, join, denorm
+! ends, moving, through
+
+@ fd | Functional dependency | fd
+`A → B`: each value of A is associated with exactly one value of B.
+~ nf2
+
+@ determ | Determinant | fd, normal-forms
+The left side of a functional dependency: in `A → B`, A is the determinant.
+~ bcnf
+! left, side
+
+@ fulldep | Full dependency | fd
+B depends on the whole of A, and does not depend on any proper subset of A.
+~ nf2
+
+@ partdep | Partial dependency | fd, decompose
+Removing some attributes from A still leaves the dependency holding: B depends on only a part of the key.
+~ nf2
+! only
+
+@ transdep | Transitive dependency | fd
+`A → B` and `B → C`, so C depends on A via B.
+~ nf3
+
+@ nf1 | First normal form | normal-forms
+1NF: no repeating groups, so there is one value per cell.
+
+@ nf2 | Second normal form | normal-forms, decompose
+2NF: in 1NF, and every non-key attribute is fully dependent on the primary key. Remove partial dependencies by moving them into a new relation.
+! moving
+
+@ nf3 | Third normal form | normal-forms
+3NF: in 2NF, and no non-primary-key attribute is transitively dependent on the primary key.
++ Usually sufficient in practice
+
+@ bcnf | Boyce-Codd normal form | normal-forms
+BCNF: every determinant is a candidate key. A BCNF relation is always in 3NF, but not the other way round.
+
+# ra | Relational algebra | Week 5 · L10 | SQL says the same things in words
+= Unary: one relation in
+: ra
+: selection < ra : keep rows | projection < ra : keep columns | rename < ra : new name
+= Set operations
+: ucompat
+: union < ucompat : in either | intersect < ucompat : in both | differ < ucompat : in one only
+= Building up a join
+: product
+: theta < product : add a condition
+: equi < theta : only =
+: natural < equi : all common attributes
+
+@ ra | Relational algebra | ra-unary, ra-set | L10 s4-7
+A set of operations on relations. Each one takes one or two relations and produces a new relation.
+~ sql, ucompat, product
+
+@ selection | Selection (σ) | ra-unary
+`σ_{condition}(R)` keeps the rows that satisfy the condition. The schema is unchanged.
+~ where
+
+@ projection | Projection (π) | ra-unary
+`π_{attribute list}(R)` keeps only some columns and eliminates duplicate tuples.
+~ select, distinct
+
+@ rename | Rename (ρ) | ra-unary
+`ρ_{S}(E)` renames the relation, and optionally its attributes. It lets a relation be used twice in one expression.
+~ selfjoin
+
+@ ucompat | Union-compatible | ra-set
+The operands have the same relation schema. Union, intersection and difference need it.
+
+@ union | Union (∪) | ra-set
+`R ∪ S`: the tuples in either R or S, with duplicates removed.
+
+@ intersect | Intersection (∩) | ra-set
+`R ∩ S`: the tuples in both R and S.
+
+@ differ | Difference (−) | ra-set
+`R − S`: the tuples in R but not in S.
+
+@ product | Cartesian product (×) | ra-set
+`R × S` pairs every tuple of R with every tuple of S, so it has |R| × |S| tuples. It does not need union compatibility.
+
+@ theta | Theta join | ra-join
+A selection over a Cartesian product: `R ⋈_{c} S = σ_{c}(R × S)`.
+~ selection
+
+@ equi | Equijoin | ra-join
+A theta join whose condition uses only `=`.
+~ inner
+
+@ natural | Natural join | ra-join
+`R ⋈ S`: an equijoin over all common attributes, keeping only one copy of each.
+~ inner
+
+# sql | SQL queries | Week 7 · L11–12 | tables are made with DDL
+= The language
+: sql
+: ddl < sql : the structure | dml < sql : the data
+: insert < dml : add rows | update < dml : change rows | delete < dml : remove rows
+= Reading data
+: select
+: where < select : filter rows | distinct < select : no repeats | orderby < select : sort
+: null < where : watch out for | like < where : match text
+= Summarising
+: aggfn
+: groupby < aggfn : one result per group
+: having < groupby : filter the groups
+= Combining tables
+: join
+: inner < join : only matches | outer < join : keep the rest | selfjoin < join : with itself
+= Queries inside queries
+: subquery
+: exists < subquery : is there any row?
+
+@ sql | SQL | ddl-dml, sql-select, nosql | L11 s3-5; L20 s4
+Structured Query Language: the standard query language of relational databases. It has a part for the structure (DDL) and a part for the data (DML).
++ A standard, powerful query language
+~ rdbms, select
+
+@ ddl | DDL | ddl-dml
+Data Definition Language: maintains the schema with `CREATE`, `ALTER` and `DROP`, plus `GRANT` and `REVOKE` for access.
+~ ctable, grant
+
+@ dml | DML | ddl-dml
+Data Manipulation Language: maintains the data with `SELECT`, `INSERT`, `UPDATE` and `DELETE`.
+~ select
+
+@ insert | INSERT | sql-dml
+`INSERT INTO T (cols) VALUES (...)` adds rows. Omitted columns get their default. `INSERT INTO T (cols) SELECT ...` copies rows.
+
+@ update | UPDATE | sql-dml
+`UPDATE T SET c = expr WHERE ...` changes rows.
+- Without `WHERE`, every row is updated
+! changes
+
+@ delete | DELETE | sql-dml, alter-drop
+`DELETE FROM T WHERE ...` removes rows but keeps the table.
+- Without `WHERE`, every row is deleted
+~ drop
+
+@ select | SELECT | sql-select
+Reads data. Written as SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY. The DBMS works through it as FROM, WHERE, GROUP BY, HAVING, SELECT, DISTINCT, ORDER BY.
+~ join, groupby, subquery
+! data, reads
+
+@ where | WHERE | sql-where, sql-group
+Filters rows before grouping. Conditions: comparison, `BETWEEN x AND y` (inclusive), `IN (...)`, `LIKE`, `IS NULL`. It cannot contain an aggregate.
+~ having
+
+@ distinct | DISTINCT | sql-select
+Removes duplicate rows from the result.
+
+@ orderby | ORDER BY | sql-select
+Sorts the result: `ORDER BY a ASC, b DESC` sorts by a, then by b within equal a. ASC (ascending) is the default.
+
+@ null | NULL | sql-where, sql-aggregate, integrity | L07 s16; L11 s16
+A state, not a value: the value is unknown or not applicable. `= NULL` is never true, so always use `IS NULL`.
+~ notnull, aggfn, outer
+
+@ like | LIKE | sql-where
+Matches a pattern: `%` is any number of characters (including none), `_` is exactly one character.
+
+@ aggfn | Aggregate functions | sql-aggregate
+`COUNT`, `MIN`, `MAX`, `SUM` and `AVG` return one value per group. Apart from `COUNT(*)`, they work only on non-NULL values.
+
+@ groupby | GROUP BY | sql-group
+Collapses rows with equal values in the grouping columns into one group. The SELECT list may then contain only grouping columns and aggregate functions.
+
+@ having | HAVING | sql-group
+Filters groups after aggregation, and usually contains an aggregate.
+
+@ join | JOIN | sql-join, nosql | L12 s14; L20 s4
+Combines rows from two or more tables into a single result by comparing columns.
++ Related data can stay in separate tables, which reduces duplication
+- Joins get expensive as the data grows
+~ fk, theta
+
+@ inner | INNER JOIN | sql-join
+Keeps only the matching pairs. `NATURAL JOIN` matches on all columns with the same name.
+
+@ outer | Outer join | sql-join
+`LEFT JOIN` keeps every row of the left table, with NULLs where nothing matches. `RIGHT JOIN` keeps the right table, `FULL JOIN` keeps both (not in MySQL).
+
+@ selfjoin | Self join | sql-join
+Joins a table to itself with two aliases. `A.id < B.id` keeps each pair once.
+
+@ subquery | Subquery | sql-sub
+A SELECT inside another query, in WHERE, HAVING, SELECT or FROM. If it returns a single value compare with `=`; if it can return several, use `IN`.
+
+@ exists | EXISTS | sql-sub
+True when the subquery returns at least one row. A subquery that refers to the outer row is evaluated for each outer row.
+
+# tables | Tables, constraints and views | Week 8 · L13–14 | then decide how it is stored
+= Making tables
+: ctable
+: alter < ctable : change it later | drop < ctable : remove it | autoinc < ctable : number the rows
+= Constraints
+: constraint
+: notnull < constraint : must exist | unique < constraint : no repeats | check < constraint : must be true
+= When a parent row changes
+: fkact
+: cascade < fkact : children follow | setnull < fkact : children let go | restrict < fkact : refuse
+= Views
+: base
+: view < base : a saved query over it
+: updview < view : writing through it
+: checkopt < updview : guard it with
+
+@ ctable | CREATE TABLE | ddl-dml, constraints, auto-index | L13 s8-15; L07 s20
+Defines a new table: its columns, their data types and their constraints.
+~ constraint, fkact
+
+@ alter | ALTER TABLE | alter-drop
+Changes a table: `ADD COLUMN`, `DROP COLUMN`, `MODIFY` a definition, or add and drop constraints.
+
+@ drop | DROP TABLE | alter-drop
+Removes the table itself, structure and data.
+
+@ autoinc | Auto increment | auto-index
+`AUTO_INCREMENT` on an integer column generates a unique number for each new row. Leave the column out of the INSERT.
+~ pk
+
+@ constraint | Column constraints | constraints
+Rules in the table definition, so only allowed values get in: `NOT NULL`, `UNIQUE`, `PRIMARY KEY`, `FOREIGN KEY` and `CHECK`.
+! rules
+
+@ notnull | NOT NULL | constraints
+The column must always have a value: NULLs are forbidden.
+! always, forbidden
+
+@ unique | UNIQUE | constraints, auto-index
+Makes the values in a column, or in a combination of columns, different.
+~ index
+
+@ check | CHECK | constraints
+`CHECK (condition)` rejects rows where the condition is false.
+
+@ fkact | Foreign key actions | fk-actions
+`ON DELETE` and `ON UPDATE` say what happens to the matching child rows when a parent row is deleted or its key is updated.
+~ refint
+
+@ cascade | CASCADE | fk-actions
+Deletes or updates the matching child rows too.
+
+@ setnull | SET NULL | fk-actions
+Sets the children's foreign keys to NULL.
+~ null
+
+@ restrict | RESTRICT | fk-actions
+Rejects the change if a child row matches. It is the default; `NO ACTION` is treated the same in MySQL.
+
+@ base | Base relation | views-rel
+A relation that corresponds to an entity, and whose tuples are physically stored.
+
+@ view | View | views-rel, sql-views, security-basics | L07 s22-25; L14 s10-18; L19 s16
+A virtual, derived relation: a saved query, `CREATE VIEW v AS SELECT ...`. It is dynamic, so changes to the base relations appear in it immediately.
++ Security: hides parts of the database from certain users
++ Customises what each user sees, and simplifies complex operations
+- Some views are read-only, such as those with GROUP BY
+~ grant, dstore
+
+@ updview | Updatable view | sql-views
+A view you can write through, which changes the base rows. A view built with GROUP BY or aggregates is read-only, because one view row summarises many base rows.
+~ groupby
+
+@ checkopt | WITH CHECK OPTION | sql-views
+Rejects inserts and updates that would move a row outside the view's WHERE condition. Without it, such a row migrates out of the view.
+
+# phys | Physical design | Week 9 · L15 | stored data is changed by transactions
+= The decisions
+: pdd
+: dstore < pdd : for derived data | denorm < pdd : for slow reads
+: trigger < dstore : keep it right with | gencol < dstore : or let the table do it
+= File organisation
+: files
+: heap < files : no order | seqfile < files : ordered | hash < files : by function
+= Indexes
+: index
+: clustered < index : moves the rows | secondary < index : leaves the rows
+= Where the data lives
+: page
+: primstore < page : worked on in | secstore < page : kept in
+: stablestore < secstore : copied to
+
+@ pdd | Physical database design | pdd
+Producing a description of the implementation of the database on secondary storage: base relations, file organisations, indexes, constraints and security. You need the target DBMS, the logical design (at least 3NF) and a transaction analysis first.
+~ files, index, nf3
+! first
+
+@ dstore | Storing derived data | derived-data
+Store a derived value, or calculate it each time? Options: calculate it in the SELECT, use a view, store it with triggers, or use a generated column.
++ Storing it suits data that is read very frequently
+- Storing it costs storage and extra work at every write
+! extra, suits, work
+
+@ denorm | Denormalisation | denormalise
+Adding redundant copies of data, or grouping data, to make reading faster. Consider it only after measuring, for a relation with a low update rate and a very high query rate.
++ Improves read performance
+- Loses some write performance, because the copies must be maintained
+! faster, must
+
+@ trigger | Trigger | derived-data | L15 s13, s16
+A stored program that runs automatically in response to an event such as inserting, updating or deleting data.
+~ constraint
+! response, runs
+
+@ gencol | Generated column | derived-data
+A MySQL column calculated from others in the same row. VIRTUAL (the default) is computed when the row is read; STORED is computed when it is inserted or updated.
+
+@ files | File organisation | files-indexes
+How the records are physically arranged on disk.
+~ page
+
+@ heap | Heap file | files-indexes
+Records are in no particular order.
+
+@ seqfile | Sequential file | files-indexes
+Records are ordered by the value of one attribute.
++ Good for ranges, such as all IDs from 100 to 200
+
+@ hash | Hash file | files-indexes
+Records are placed on disk according to a hash function.
+
+@ index | Index | auto-index, files-indexes
+A data structure, such as a B+ tree, that helps find rows faster. Index only columns that are searched often.
++ Finds rows faster
+- Uses extra storage, and every insert, update and delete does more work
+* A sign on every chest saying what is inside: finding iron is quick, but every time you move items you must rewrite the signs.
+
+@ clustered | Clustered index | files-indexes
+The rows are stored physically in the same order as the index, so a table has only one. If it is on a key, it is the primary index.
+~ pk, seqfile
+
+@ secondary | Secondary index | files-indexes
+A non-clustered index: it keeps a logical order only and does not move the rows. A table can have several, and foreign keys are good candidates.
+~ fk
+! move
+
+@ page | Page (block) | files-indexes | L15 s18-19
+The fixed-length unit of storage and data transfer. InnoDB's default page size is 16KB.
+
+@ primstore | Primary storage | pdd | L15 s19
+Volatile storage, such as main memory and cache, where the operations on the data happen and pages are cached.
+~ dura
+
+@ secstore | Secondary storage | pdd | L15 s19
+Non-volatile storage, such as magnetic disk and flash drives, where the entire database is stored.
++ Higher capacity
+- Lower speed
+
+@ stablestore | Stable storage | pdd, deferred-immediate | L15 s19
+Replicates information in several non-volatile storage media with independent failure modes, for example RAID.
+~ raid, wal
+
+# txn | Transactions | Week 9 · L16 | many at once need control
+= What a transaction promises
+: txn
+: [ACID] atom, consist, isol, dura < txn : must have
+: commit < ^ : ends with | rollback < ^ : or ends with
+= Schedules
+: sched
+: serial < sched : one at a time | nonserial < sched : interleaved
+: serz < serial, nonserial : is it as good as serial? | recov < nonserial : safe if one aborts?
+: conflict < serz : depends on
+: pgraph < conflict : drawn in a
+
+@ txn | Transaction | acid
+A logical unit of database operations, begun with `START TRANSACTION`.
+* A villager trade: you give emeralds and get the item, or nothing happens. You never lose the emeralds alone.
+! begun
+
+@ atom | Atomicity | acid
+All or nothing: either every operation of the transaction happens, or none does.
+~ undo
+! either, none
+
+@ consist | Consistency | acid, nosql
+A correct transaction moves the database from one consistent state to another. This is not the C in CAP.
+~ integrity, cap
+
+@ isol | Isolation | acid
+Partial effects of incomplete transactions are not visible to other transactions.
+~ cc
+
+@ dura | Durability | acid
+Once a transaction is committed, its changes are permanent, even after a failure.
+~ redo, log
+
+@ commit | COMMIT | acid
+Ends the transaction and makes its changes permanent.
+
+@ rollback | ROLLBACK | acid
+Ends the transaction and discards all its uncommitted changes.
+~ undo
+
+@ sched | Schedule | serializability | L16 s17
+An ordering of the operations of concurrent transactions.
+~ txn
+
+@ serial | Serial schedule | serializability | L16 s17
+Each transaction runs to completion before the next one starts.
+- Limits throughput, so it is unacceptable in practice
+
+@ nonserial | Non-serial schedule | serializability | L16 s17
+The operations of different transactions are interleaved.
+
+@ serz | Serializability | serializability
+A non-serial schedule is serializable if it is equivalent to some serial schedule of the same transactions, so its result is correct.
+~ tpl, tso
+
+@ recov | Recoverable schedule | recoverability
+Whenever Tj reads a data item last written by Ti, Ti commits before Tj commits. Otherwise, if Ti later aborted, Tj would have committed a value that never existed.
+~ recovery
+
+@ conflict | Conflicting operations | serializability
+Two operations conflict only if they belong to different transactions, access the same item, and at least one is a write.
+~ slock, xlock
+
+@ pgraph | Precedence graph | serializability
+Has an edge Ti → Tj whenever an operation of Ti comes before a conflicting operation of Tj. No cycle means conflict serializable; a cycle means it is not.
+~ wfg
+
+# cc | Concurrency control | Week 10 · L17 | and if the system crashes?
+= Two attitudes
+: cc
+: pess < cc : expects conflict | occ < cc : expects none
+: lock < pess : by waiting | tso < pess : by aborting
+: slock < lock : to read | xlock < lock : to write | gran < lock : how much
+: tpl < slock, xlock : ordered by
+= Deadlock
+: deadlock
+: timeout < deadlock : give up waiting | detect < deadlock : find and break | prevent < deadlock : never allow
+: wfg < detect : with a graph | waitdie < prevent : older waits | wound < prevent : older wins
+
+@ cc | Concurrency control | cc-families | L17 s3-4
+Managing simultaneous operations on the database without having them interfere with one another. It guarantees serializability and supports isolation.
+
+@ pess | Pessimistic techniques | cc-families
+Assume conflict is likely and prevent it, by locking or timestamping. Most relational DBMSs use them.
+
+@ occ | Optimistic techniques | cc-families
+Assume conflict is rare and check only before commit, in three phases: read/execute, validation, write. If the check fails, the transaction aborts and restarts.
++ The transaction executes freely until the check
+! fails
+
+@ lock | Lock | locks | L17 s6-11
+When a transaction is accessing the data, a lock may deny access to other transactions to prevent incorrect results.
+- Basic shared/exclusive locking alone does not guarantee serializability
+~ sd.sync
+
+@ tso | Timestamp ordering | timestamp
+Each transaction gets a unique, increasing timestamp, and the equivalent serial order is timestamp order. An operation that comes too late makes its transaction abort and restart with a new timestamp.
++ No lock waits, so no deadlock
+~ deadlock
+! late, too
+
+@ slock | Shared lock | locks
+A read lock. Shared locks are compatible with each other, so many readers can hold one at once.
+
+@ xlock | Exclusive lock | locks
+A write lock. It is compatible with nothing, so any other request must wait.
+~ slock
+
+@ gran | Locking granularity | locks
+What a lock covers: the database, a table, a page, a record or a field.
+
+@ tpl | Two-phase locking | 2pl
+2PL: in each transaction all locking operations precede the first unlock. A growing phase (acquire, never release), then a shrinking phase (release, never acquire).
++ Guarantees conflict serializability
+- Can cause deadlock
+~ deadlock
+
+@ deadlock | Deadlock | deadlock
+Two or more transactions each wait for a lock held by another, so none can go on.
+~ sd.deadlock
+* Two players in a trade: each says "you drop your item first". Nobody drops anything, ever.
+! none
+
+@ timeout | Timeouts | deadlock
+Give up after a set wait for a lock.
+- A timeout does not prove that there is a deadlock
+
+@ detect | Deadlock detection | deadlock | L17 s18-20
+Build a wait-for graph; if it has a cycle, abort a victim, choosing the one with the minimum cost.
+- The same transaction can always be chosen as the victim (starvation)
+~ sd.starve
+! choosing
+
+@ prevent | Deadlock prevention | deadlock
+Uses timestamps (smaller = older) to decide who may wait, so a cycle can never form. A restarted transaction keeps its original timestamp.
+~ tso
+! decide
+
+@ wfg | Wait-for graph | deadlock
+Has an edge Ti → Tj when Ti waits for a lock Tj holds. A deadlock exists if and only if the graph has a cycle.
+
+@ waitdie | Wait-die | deadlock
+An older requester waits; a younger requester aborts (dies).
+~ wound
+
+@ wound | Wound-wait | deadlock
+An older requester makes the younger holder abort (wounds it); a younger requester waits.
+
+# rec | Backup and recovery | Week 10 · L18 | and if someone attacks it?
+= Backups
+: backup
+: [Three kinds] fullb, diffb, incb < backup : is
+: rpo < ^ : sets how often | rto < ^ : sets how fast
+= Recovery
+: recovery
+: log < recovery : with a log | shadow < recovery : with two tables
+: checkpoint < log : shortened by | wal < log : protected by
+= Two update schemes
+: deferred | immediate
+: redo < deferred, immediate : committed work | undo < immediate : uncommitted work
+
+@ backup | Backup | backup | L18 s5
+A copy of the database, taken periodically and stored in a safe place, so the database can be restored with an acceptable loss of data.
+~ recovery
+
+@ fullb | Full backup | backup | L18 s6-10
+A backup that copies the whole database.
++ Simplest to restore: one file
+- Slowest to take
+
+@ diffb | Differential backup | backup | L18 s6-10
+Copies all changes since the last full backup.
++ Restore needs only the full backup and the latest differential
+- Grows during the week
+! only
+
+@ incb | Incremental backup | backup | L18 s6-10
+Copies all changes since the last backup of any kind.
++ Smallest and fastest to take
+- Restore needs the full backup plus every incremental since it, in order
+! plus
+
+@ rpo | Recovery Point Objective | backup
+RPO: how much data you can afford to lose. It sets how often you back up.
+
+@ rto | Recovery Time Objective | backup
+RTO: how long you can afford to be down.
+~ rpo
+
+@ recovery | Database recovery | log-checkpoint | L18 s12
+Restoring the database to a correct state in the event of a failure.
+~ atom, dura, deferred, immediate
+
+@ log | Log file | log-checkpoint
+A sequence of records of updates and other actions, such as `<Ti, start>`, `<Ti, X, old, new>` and `<Ti, commit>`. The old and new values are the before-image and the after-image.
+~ undo, redo
+! values
+
+@ shadow | Shadow paging | shadow
+Keep a current page table and a shadow page table, which is never modified during the transaction. On failure, discard the current table and the shadow becomes current.
++ No log overhead (single user), and no UNDO or REDO, so recovery is fast
+- Data fragmentation, garbage collection and commit overhead
+- Hard to use with concurrent transactions
+~ page
+
+@ checkpoint | Checkpoint | log-checkpoint | L18 s14-17
+Writes the log records and modified blocks in memory to secondary storage, then a record listing the active transactions.
++ Recovery only needs the log from the last checkpoint on
+* The slides' own picture: the "save game" option for the database.
+
+@ wal | Write-ahead logging | deferred-immediate
+WAL: the log records reach stable storage before the data block, and before the commit. So recovery always has the log it needs.
+~ undo, redo
+
+@ deferred | Deferred update | deferred-immediate
+Nothing is written to the database until the transaction commits.
++ Recovery needs no UNDO
+~ wal, commit
+
+@ immediate | Immediate update | deferred-immediate
+Changes go to the database as they happen, before the commit.
+- Recovery needs both REDO and UNDO
+~ wal
+
+@ redo | REDO | deferred-immediate
+Rewrites the after-images of transactions that committed after the last checkpoint, forwards through the log.
+~ checkpoint
+
+@ undo | UNDO | deferred-immediate
+Writes back the before-images of transactions with `<Ti, start>` but no `<Ti, commit>`, backwards through the log.
+
+# sec | Database security and RAID | Week 11 · L19 | when tables are not enough
+= Protecting the data
+: dsec
+: dcia < dsec : what to protect | denc < dsec : make unreadable | daudit < dsec : write it down
+: dauthn < dcia : who are you? | dauthz < dcia : what may you do?
+: ddac < dauthz : the owner decides | dmac < dauthz : the system decides
+: grant < ddac : in SQL | dblp < dmac : with the rules of
+= RAID: surviving a broken disk
+: raid
+: mirror < raid : copy | stripe < raid : split | parity < raid : rebuild
+: raid1 < mirror | raid10 < mirror, stripe | raid0 < stripe | raid5 < stripe, parity
+
+@ dsec | Database security | security-basics | L19 s3
+Protects the data against threats with computer-based controls: authorisation, authentication, access control, views, integrity constraints, encryption, audit and RAID.
+~ view, integrity, raid
+! against
+
+@ dcia | CIA triad (databases) | security-basics
+What a threat can make you lose: Confidentiality (unauthorised disclosure), Integrity (improper modification) or Availability (the data is there when needed).
+~ sec.cia
+! lose
+
+@ denc | Encryption (databases) | security-basics | L19 s18-19
+Encoding the data so that it is unreadable without the decryption key. Targets: the disk, specific columns, or the network traffic (SSL/TLS).
+~ sec.sym
+
+@ daudit | Audit | security-basics
+Rather than preventing actions, record who did what.
+- The audit trail itself must be secured too
+~ sec.a09
+
+@ dauthn | Authentication (databases) | security-basics
+Asks: who are you, and are you who you say you are?
+~ sec.authn
+
+@ dauthz | Authorisation (databases) | security-basics
+The granting of a right or privilege that lets a subject have legitimate access to an object.
+~ sec.authz, dauthn
+
+@ ddac | Discretionary control in SQL | dac-mac
+Discretionary access control (DAC): the owner of an object decides who may access it. Most commercial DBMSs use it, and SQL supports it.
+~ sec.dac
+
+@ dmac | Mandatory control | dac-mac
+Mandatory access control (MAC): the system decides, from security classes and clearances. It is system-wide, and users cannot change it.
+- Not supported by SQL
+~ sec.mac
+
+@ grant | GRANT and REVOKE | dac-mac
+Give and take back privileges. `WITH GRANT OPTION` lets the receiver pass the privilege on. In standard SQL `REVOKE ... CASCADE` also removes the privileges passed on; MySQL has no cascade.
+
+@ dblp | Bell-LaPadula (databases) | blp
+Simple security property: S may read O only if class(S) ≥ class(O), so no read up. \*-property: S may write O only if class(S) ≤ class(O), so no write down. Users see NULL for data above their clearance.
+~ sec.blp
+
+@ raid | RAID | raid | L15 s19; L19 s21-28
+Redundant Array of Independent Disks: spreads or copies the data over several disks, for speed, for availability, or both.
+! both, copies
+
+@ mirror | Mirroring | raid
+Duplicates the data on another disk.
++ Availability
+- Most expensive
+
+@ stripe | Striping | raid
+Splits the data into chunks and spreads them across the disks.
++ Faster I/O (input and output)
+! input, output
+
+@ parity | Parity | raid
+A parity chunk is the XOR (exclusive or) of the data chunks, so a lost chunk is the XOR of all the others.
+~ sec.otp
+
+@ raid0 | RAID 0 | raid | L19 s25
+Striping only: the data is split across the disks, with no copy and no parity.
++ Improved I/O performance
+- No protection: complete vulnerability to drive failures
+! copy
+
+@ raid1 | RAID 1 | raid | L19 s26
+Mirroring: every write goes to every drive.
++ Fast reads, and better availability
+- Writes are no faster than a single drive
+- The most expensive storage solution
+
+@ raid10 | RAID 10 | raid | L19 s27
+Striping and mirroring together: the data is split across disks, and every disk has a copy.
++ Improved I/O performance, and fast rebuilding if one drive fails
+- Still expensive because of mirroring; at least 4 drives
+! copy, together
+
+@ raid5 | RAID 5 | raid | L19 s28
+Striping, with the parity data spread across all the disks.
++ Survives a single drive failure, with fast reading
+- Slower writes, because parity must be calculated; at least 3 drives
+
+# nosql | NoSQL | Week 11 · L20 |
+= Why it exists
+: rdbms
+: nosql < rdbms : when it cannot cope
+: bigdata < nosql : needed for | scaleout < nosql : grows by | cap < nosql : limited by
+: cp < cap : keep consistency | ap < cap : keep availability
+: dbase < ap : leads to
+= Four types
+: [Pick by what the data looks like] document, keyvalue, widecol, graphdb
+
+@ rdbms | Relational database | nosql, nosql-types | L20 s4, s7, s17
+Stores data in tables with a fixed schema. Choose it when several changes must succeed or fail together, and the data is structured.
++ Keys and constraints give data integrity; ACID transactions
++ Normalisation reduces redundancy, and SQL is a standard language
+- Rigid schema: changing the structure is slow and difficult
+- Scales up, not out: you buy a bigger server
+~ txn
+! normalisation
+
+@ nosql | NoSQL | nosql | L20 s5-7
+"Not only SQL": distributed databases with a flexible schema, where related data is stored together.
++ Scales out, writes at high speed and survives server failures
++ Records need not all have the same fields
+- Gives up strict consistency
+- Each system has its own query language
+~ document, keyvalue, widecol, graphdb
+
+@ bigdata | Big Data: the 4 V's | nosql | L20 s6
+Volume (massive scale), Velocity (speed of data generation), Variety (different formats) and Veracity (uncertain, messy data).
+! uncertain
+
+@ scaleout | Scale out | nosql
+Add more servers (scale out) instead of buying a bigger server (scale up).
+~ rdbms
+
+@ cap | CAP theorem | nosql
+A distributed database can guarantee only two of Consistency, Availability and Partition tolerance. Networks fail, so P is a must and the real choice is C or A.
+* A multiplayer server that loses contact with its twin: refuse to open the chest (C), or show what was in it a minute ago (A).
+
+@ cp | CP system | nosql | L20 s9
+Keeps consistency: better to give an error than old data. Use it for seat bookings and stock levels.
+~ consist
+
+@ ap | AP system | nosql | L20 s9
+Keeps availability: better to give old data than an error. Use it for likes and view counts.
+
+@ dbase | BASE | nosql
+Basically Available, Soft state, Eventual consistency: copies may differ for a moment, but agree in the end.
+~ consist
+
+@ document | Document store | nosql-types | L20 s11, s15
+Stores JSON documents with varying fields, for example MongoDB and CouchDB. Good for profiles and product catalogues.
++ Flexible, and related data is together
+- Duplicated data must be updated everywhere
+
+@ keyvalue | Key–value store | nosql-types | L20 s12, s15
+Works like a large dictionary: get, put and delete by key, for example Redis. Good for caches, sessions and shopping carts.
++ Extremely fast, easy to scale
+- Cannot search inside the value
+
+@ widecol | Wide-column store | nosql-types | L20 s13, s15
+Rows with column families, and each row can have different columns, for example Cassandra. Good for sensor data and event logs.
++ Handles huge numbers of writes
+- You must design the table around your queries
+
+@ graphdb | Graph database | nosql-types | L20 s14-15
+Nodes store entities and edges store the relationships between them, for example Neo4j. Good for social networks and fraud detection.
++ Very fast on connected data
+- Hard to split across servers; overkill for simple lookups

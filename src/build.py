@@ -2,6 +2,7 @@
 
 python build.py           validate, run every Databases check, build
 python build.py --ghc     also re-verify every Haskell answer with GHC (needs ghc on PATH)
+python build.py --slides  also check every Knowledge keyword against the slide pages it cites (needs the PDFs and PyMuPDF)
 """
 import base64, json, os, random, re, subprocess, sys, tempfile, hashlib
 from urllib.parse import urlparse
@@ -30,6 +31,8 @@ from cards.hs import HS_CARDS  # noqa: E402
 from cards.db import DB_CARDS  # noqa: E402
 from cards.sd import SD_CARDS  # noqa: E402
 from cards.sec import SEC_CARDS  # noqa: E402
+import kw  # noqa: E402
+from kw import slides as kwslides  # noqa: E402
 
 JAVA = "--java" in sys.argv  # run the ECM2414 Java checks (needs javac and java on PATH)
 
@@ -696,6 +699,30 @@ def basics_check():
     print("  all basics questions verified with GHC")
 
 
+# ------------------------------------------------------------------ the Knowledge page (keyword flowcharts, src/kw/)
+KEYWORDS = {m: kw.load(m) for m in kw.MODS}
+
+
+def validate_keywords():
+    know = {**KNOW, **SD_KNOW, **SEC_KNOW}
+    problems = kw.check(KEYWORDS, know)
+    problems += [f"{i}: relates to nothing" for i, r in kw.tags(KEYWORDS).items() if not r]
+    if problems:
+        sys.exit(f"Knowledge page check FAILED ({len(problems)} problems):\n  " + "\n  ".join(problems))
+    print("  Knowledge page OK: " + "; ".join(f"{m} {len(w)} keywords in {len(t)} topics" for m, (t, w) in KEYWORDS.items()) +
+          "; each one is on its flowchart once, explained, and related to another; no arrows cross")
+    if "--slides" not in sys.argv:
+        print("  Knowledge keywords NOT re-checked against the slides: add --slides")
+        return
+    if not kwslides.available():
+        sys.exit("--slides needs PyMuPDF and the lecture PDFs (see src/kw/slides.py)")
+    n, problems, caught = kwslides.check(KEYWORDS, know)
+    if problems:
+        sys.exit(f"Knowledge slide check FAILED ({len(problems)} problems):\n  " + "\n  ".join(problems))
+    assert caught == n, f"keyword self-test: only {caught} of {n} planted facts were caught"
+    print(f"  all {n} keywords use only words from the slides they cite or their knowledge card; self-test: all {caught} planted facts were caught")
+
+
 # ------------------------------------------------------------------ packing
 def encode(data):
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
@@ -755,7 +782,7 @@ def build():
     assert not (set(KNOW) & set(SD_KNOW) or set(KNOW) & set(SEC_KNOW) or set(SD_KNOW) & set(SEC_KNOW)), \
         "knowledge card keys must be unique across courses"
     know = {k: dict(c, site=site(c["url"])) for k, c in {**KNOW, **SD_KNOW, **SEC_KNOW}.items()}
-    payload = encode({"courses": COURSES, "papers": papers, "know": know})
+    payload = encode({"courses": COURSES, "papers": papers, "know": know, "kw": kw.pack(KEYWORDS, COURSES, know, site)})
     tpl = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
     swt = open(os.path.join(HERE, "sw.js"), encoding="utf-8").read()
     version = hashlib.sha1((payload + tpl + swt).encode()).hexdigest()[:8]
@@ -808,6 +835,7 @@ if __name__ == "__main__":
           "(a real question, a full answer, every acronym spelled out)")
     print(f"  flashcard self-test: all {self_test_cards()} cards with a planted fact, a bare label, a fragment answer "
           "and an unexplained acronym were caught")
+    validate_keywords()
     if "--ghc" in sys.argv:
         ghc_check()
         basics_check()

@@ -1,0 +1,1043 @@
+# goals | Security goals and identity | Q1 · H01, H03 | who may do what is a policy
+= The three goals
+: cia
+: [Three goals] conf, intg, avail < cia : made of
+= From a name to a permission
+: ident
+: authn < ident : prove it
+: authz < authn : then decide
+: acctl < authz : and enforce it
+= Proving who you are
+: [Authentication factors] know, have, are, context
+: twofa < ^ : combine two different ones
+= Passwords
+: password
+: salt < password : stored with a | slowhash < password : stored as a | soceng < password : stolen by
+
+@ cia | CIA triad | sec-cia
+The three security goals: Confidentiality, Integrity and Availability. A control for one goal can hurt another: a lockout stops password guessing, but lets anyone lock other people out.
+~ stride
+! triad
+
+@ conf | Confidentiality | sec-cia
+Information is not disclosed to anyone who is not allowed to see it.
+~ sym, blp, infodis
+
+@ intg | Integrity | sec-cia
+Information is not modified without authorisation, or the change is detected.
+~ dsig, tamper
+
+@ avail | Availability | sec-cia
+Information is accessible to authorised parties when needed.
+~ dos
+
+@ ident | Identification | sec-cia | H03 part 1 s6
+Associates an identity with a user.
+
+@ authn | Authentication | sec-cia | H03 part 1 s6-7
+Verifies an identity: are you really who you say you are?
+~ know, have, are, context, spoof, a07
+
+@ authz | Authorisation | sec-cia | H03 part 1 s6
+Grants or denies a right to access an object.
+~ missauth, eop
+
+@ acctl | Access control | sec-ac, sec-cia | H03 part 1 s6, s13-15
+Controls who can access which objects, based on an access control policy. It comes in many forms: gates, firewalls, file systems, databases.
+~ policy, a01
+
+@ know | Something you know | sec-cia | H03 part 1 s7
+A secret in your head, such as a password or a PIN.
+~ password
+! head, secret
+
+@ have | Something you have | sec-cia | H03 part 1 s7, s11
+A phone, a smart card or a token, such as a one-time password generator.
+
+@ are | Something you are | sec-cia | H03 part 1 s7, s12
+A biometric characteristic, such as a fingerprint or a retina scan.
+- Biometric sensors can be tricked
+
+@ context | Context | sec-cia
+The fourth factor, for example your current location.
+
+@ twofa | Two-factor authentication | sec-cia | H03 part 1 s7, s10
+Requires two factors from DIFFERENT categories, so two passwords are still one factor.
+
+@ password | Password | sec-cia, sec-hash-pki | H03 part 1 s8
+The most common "something you know". Good ones are long and random. A website should store them salted and slowly hashed, never the password itself.
++ Widely used
+- Hard to remember
+~ a07
+! common, most
+
+@ salt | Salt | sec-hash-pki | H03 part 1 s8
+A random value stored with each password, so equal passwords get different hashes.
+
+@ slowhash | Slow password hash | sec-hash-pki | H15-16 s20, s22
+A hash made to be slow, such as Argon2id or bcrypt.
++ Makes every guess expensive for an attacker with a stolen database
+~ hash, a04
+! attacker
+
+@ soceng | Social engineering | sec-cia | H03 part 1 s9 | https://en.wikipedia.org/wiki/Social_engineering_(security)
+Tricking a person into giving away a password or access, instead of attacking the system itself.
+! access, away, giving, tricking
+
+# access | Access control models | Q1 · H03 | to keep secrets in transit, encrypt
+= Three families
+: policy
+: matrix < policy : written as a
+: dac < matrix : the owner decides | rbac < matrix : roles decide | mac < matrix : the system decides
+: hrbac < rbac : with senior roles | label < mac : compares
+= Bell-LaPadula
+: dominate
+: lattice < dominate : orders labels in a | blp < dominate : used by
+: nru < blp : rule for reading | nwd < blp : rule for writing
+: trusted < nwd : with exceptions for
+= Beyond the three
+: abac | bglass | usage
+
+@ policy | Security policy | sec-ac | H03 part 1 s16
+Defines what is allowed or forbidden, like a set of laws. A security model is a formal representation of the systems that follow such policies.
+! follow
+
+@ matrix | Access control matrix | sec-ac | H03 part 1 s17-20
+A table of subjects and objects, where each entry holds the rights. The protection state is (S, O, M): subjects, objects and the matrix.
+- Unmaintainable with thousands of subjects and objects
+! holds, table
+
+@ dac | DAC | sec-ac | H03 part 2 s17
+Discretionary Access Control: the owner of a resource decides who may access it, like Unix chmod on a file.
+~ mac
+
+@ rbac | RBAC | sec-ac | H03 part 1 s19-23
+Role-Based Access Control: permissions are given to roles, and a user gets them only through assigned roles. AC = PA ∘ UA, where UA is the user assignment and PA the permission assignment.
++ Decouples users and permissions, so it copes with thousands or millions of subjects
+* Server ranks: give "moderator" the right to kick, then give players the rank, not the right.
+! copes
+
+@ hrbac | Hierarchical RBAC | sec-ac | H03 part 1 s23-24
+Adds a role hierarchy RH: a senior role inherits every permission of the roles below it. AC = PA ∘ RH ∘ UA. RH is applied once, so list it reflexively and transitively closed.
+
+@ mac | MAC | sec-blp | H03 part 2 s2
+Mandatory Access Control: every subject and object has a security label, and system-wide rules compare them. Subjects can't pass on rights.
++ More secure than many other models
+- More rigid
+~ blp
+
+@ label | Security label | sec-blp | H03 part 2 s4-7
+A pair: a level (such as Secret) and a set of compartments (such as {Army}). A subject's label is its clearance.
+~ dominate
+! pair
+
+@ dominate | Dominates | sec-blp | H03 part 2 s10
+A label dominates another if its level is at least as high AND its compartment set is a superset. Secret {Army} does not dominate Confidential {Navy}.
+
+@ lattice | Lattice | sec-blp | H03 part 2 s8-11
+A partially ordered set in which every two elements have a least upper bound and a greatest lower bound.
++ Gives a unique answer to: what is the minimal label needed to read both objects?
+
+@ blp | Bell-LaPadula model | sec-blp | H03 part 2 s12-15
+A MAC model for confidentiality. Its two rules, no read up and no write down, stop information flowing from a higher level to a lower one.
++ No information leakage, if the implementation is secure
+- Also prevents legitimate communication from high-level subjects to low-level ones
+
+@ nru | No read up | sec-blp | H03 part 2 s13-14
+A subject reads only objects it dominates: the same level or lower. Also called the simple security property.
+~ dominate
+
+@ nwd | No write down | sec-blp | H03 part 2 s13-15
+A subject writes only to objects that dominate it: the same level or higher. So a Trojan horse can't copy secrets into public files. Also called the \*-property.
+~ dominate
+
+@ trusted | Trusted subjects | sec-blp | H03 part 2 s15
+A set of subjects that may violate the \*-property, so that information can flow downward when it has to.
+
+@ abac | Attribute-based control | sec-ac | H03 part 1 s23
+Access decisions based on attributes, as constraints on top of roles. XACML is the widely used example.
++ Very flexible
+~ rbac
+! decisions, top
+
+@ bglass | Break-glass access control | sec-ac | H03 part 2 s17
+Allows the access control to be overridden "in emergencies".
+~ policy
+! overridden
+
+@ usage | Usage control | sec-ac | H03 part 2 s18
+Controls the use of data after access was given: you may watch this movie three times. You meet it as Digital Rights Management (DRM).
+- Hard to implement in an open environment
+~ acctl
+! hard, meet
+
+# symm | Symmetric encryption | Q2 · H04–05 | sharing the key is the problem
+= The words
+: cipher | stego
+: sym < cipher : one shared key | cryptan < cipher : attacked by
+: keycount < sym : needs many
+= Classical ciphers
+: mono | transpos
+: freq < mono : broken by | prodcipher < mono, transpos : combined into a
+: vigenere < freq : resists it better
+= The perfect one
+: otp
+: keyreuse < otp : destroyed by
+= Modern ciphers
+: stream | block
+: feistel < block : one design | spn < block : another design
+: des < feistel : used by | aes < spn : used by
+: tdes < des : patched as
+= Long messages
+: mode
+: ecb < mode : each block alone | cbc < mode : chained | gcm < mode : with a check
+: iv < cbc : starts with an
+
+@ cipher | Encryption scheme | sec-block | H04 s5-9
+A cipher turns plaintext into ciphertext with one key, and back with another. In a good scheme the security depends on the secrecy of the key, not of the algorithm. Cryptography is the science of secret writing.
+~ asym
+! back
+
+@ sym | Symmetric encryption | sec-block | H05 s14-15; H04 s7
+The same key encrypts and decrypts.
++ Efficient for large volumes of data
+- The parties must securely establish the shared key first
+- Cannot prove which key holder created the message
+~ asym, block
+! first, prove
+
+@ cryptan | Cryptanalysis | sec-classical | H04 s5, s24
+Analysing a cryptographic system to break or circumvent its protection.
+~ freq
+! analysing
+
+@ stego | Steganography | sec-classical | H04 s5
+Hiding messages in other messages or images.
+~ cipher
+
+@ keycount | Number of shared keys | sec-block
+With one shared key for each pair, n users need n(n−1)/2 keys: 100 users need 4,950 keys.
+
+@ mono | Mono-alphabetic substitution | sec-classical | H04 s13-15
+Each plaintext letter always maps to the same ciphertext letter. The Caesar cipher shifts every letter by three.
+- 26! possible keys, but the letter frequencies show through
+
+@ transpos | Transposition cipher | sec-classical | H04 s19-20
+Changes the order of the letters, not the letters themselves.
+- Keeps the letter frequencies
+! changes
+
+@ freq | Frequency analysis | sec-classical | H04 s15
+Compares how often letters appear in the ciphertext with the language's letter frequencies.
++ Easy to apply, except on short, atypical texts
+! appear, compares, often
+
+@ vigenere | Vigenère cipher | sec-classical | H05 s4; H04 s16-17
+A polyalphabetic cipher that adds the key letter: c = p + k mod 26.
++ Better than one alphabet at masking the letter frequencies
+- Known plaintext gives the key: k = c − p
+! masking
+
+@ prodcipher | Product cipher | sec-block | H04 s21; H05 s6
+Uses multiple rounds of substitutions and transpositions.
++ Much harder than either one alone
+~ feistel, spn
+! alone
+
+@ otp | One-time pad | sec-classical | H04 s18
+c = m ⊕ k (exclusive or). Perfectly secure only with a truly random key as long as the message, used once.
++ Unconditional security if the key isn't reused
+- Long keys must be exchanged securely
+- No integrity: flipping a ciphertext bit flips the same plaintext bit, undetected
+~ stream
+! must, undetected
+
+@ keyreuse | Key reuse | sec-classical
+If the same key encrypts two messages, combining the ciphertexts cancels the key: c1 ⊕ c2 = m1 ⊕ m2.
+! reuse
+
+@ stream | Stream cipher | sec-block | H05 s5
+Processes a stream of bits or bytes, often using XOR with a generated keystream.
++ Useful for streaming communication
+
+@ block | Block cipher | sec-block | H05 s5
+Uses a secret key to transform fixed-size blocks, such as 64 bits (DES) or 128 bits (AES).
+- Needs a mode of operation for long messages
+~ mode
+
+@ feistel | Feistel cipher | sec-block | H05 s7
+Splits the block into halves L and R. Each round: L' = R, R' = L ⊕ F(R, K). It is a construction blueprint, not a single algorithm.
++ Decrypts with the same structure and the keys reversed, even if F is not invertible
+
+@ spn | Substitution-permutation network | sec-block | H04 s21; H05 s11
+The design used by AES, which is not a Feistel cipher. S-boxes confuse the bits and P-boxes diffuse them.
+! design
+
+@ des | DES | sec-block | H05 s10; H04 s22-24
+Data Encryption Standard: 64-bit block, 56-bit key, 16 Feistel rounds. The first cryptographic standard.
+- The key is too short now: exhaustive search breaks it
+~ aes
+! breaks
+
+@ aes | AES | sec-block | H05 s11, s14
+Advanced Encryption Standard: 128-bit block, with 128-, 192- or 256-bit keys. It replaced DES.
++ Mature, standardised and widely used
+- Safe use also needs a suitable mode
+
+@ tdes | Triple DES | sec-block | H04 s22-24
+Uses three stages of DES encryption, to overcome the short key.
+
+@ mode | Mode of operation | sec-block | H05 s12
+Says how a block cipher encrypts a message that has many blocks.
+
+@ ecb | ECB | sec-block | H05 s12-13
+Electronic Codebook: encrypts each block separately with the same key.
+- Equal blocks give equal ciphertext, so it leaks patterns
+- No integrity
+* Copying a build block by block with every wool colour swapped for another: nobody knows the colours, but everyone can still see the picture.
+
+@ cbc | CBC | sec-block | H05 s12-13
+Cipher Block Chaining: combines each plaintext block with the previous ciphertext block before encrypting it.
++ Equal blocks no longer show
+- No integrity
+~ ecb
+! combines, longer
+
+@ gcm | GCM | sec-block | H05 s14
+Galois/Counter Mode, a mode that gives authenticated encryption, for example AES-GCM.
++ Confidentiality and message integrity together
+
+@ iv | Initialisation vector | sec-block | H05 s12
+IV: a random value used for the first block, where there is no previous ciphertext.
+~ nonce
+! value
+
+# pubkey | Public-key cryptography | Q2 · H06 | keys travel in protocols
+= Why it works
+: oneway
+: trapdoor < oneway : plus a secret
+: asym < trapdoor : makes possible
+: pke < asym : to keep secrets | dsig < asym : to prove origin
+: rsa < pke, dsig : both done by
+: homo < rsa : in textbook form is
+= The arithmetic of RSA
+: modar
+: coprime < modar : needs | modinv < modar : needs
+: euclid < coprime, modinv : both found with
+= Hash functions
+: hash
+: preim < hash : from the hash | secpre < hash : from an input | collis < hash : any pair
+= Whose key is it?
+: cert
+: ca < cert : signed by a | padlock < cert : shown as a
+
+@ oneway | One-way function | sec-rsa | H06 s8-12
+Easy to compute, but hard to invert: multiplying two large primes is easy, finding them from the product is hard.
+~ hash
+
+@ trapdoor | Trapdoor one-way function | sec-rsa | H06 s9-10
+A one-way function whose inverse is easy with a secret (the trapdoor) and hard without it.
+! secret
+
+@ asym | Asymmetric encryption | sec-rsa | H04 s7; H06 s4-6, s13
+Uses a key pair: the public key can be published, the private key is kept secret, and one cannot easily be derived from the other.
++ No shared secret key has to be established first
+- Used for small pieces of data; bulk data is handled by fast symmetric encryption
+~ dh, cert
+! established, first, kept, pair, shared
+
+@ pke | Public-key encryption | sec-rsa | H06 s6
+Anyone can encrypt a message for Bob with Bob's public key; only Bob's private key decrypts it.
+- You need to have the correct public key
+* A hopper on top of a locked chest: anyone can drop a letter in, only the owner can open the chest.
+
+@ dsig | Digital signature | sec-hash-pki, sec-rsa | H06 s7
+Sign with your own private key; anyone can verify with your public key.
++ Integrity, authenticity and non-repudiation
+- No confidentiality: anyone can read signed content
+~ hash, repud
+
+@ rsa | RSA | sec-rsa | H06 s12-13
+n = pq, φ = (p−1)(q−1); choose e with gcd(e, φ) = 1, and d = e⁻¹ mod φ. Encrypt c = m^e mod n, decrypt m = c^d mod n, sign s = m^d mod n.
+- Its security relies on factoring large integers being difficult
+~ modar, coprime, modinv
+! being, difficult, relies
+
+@ homo | Homomorphic property | sec-rsa
+In textbook RSA, multiplying two ciphertexts gives the ciphertext of the product: E(m1)·E(m2) = E(m1·m2).
+- Ciphertexts can be combined without decrypting them
+
+@ modar | Modular arithmetic | sec-rsa | H06 s17-18
+`a mod n` is the remainder after dividing a by n: 17 mod 5 = 2.
+
+@ coprime | Coprime | sec-rsa | H06 s19-20
+Two integers whose greatest common divisor (GCD) is 1, such as 3 and 20.
+! common, greatest
+
+@ modinv | Modular inverse | sec-rsa | H06 s19
+d is the inverse of e mod φ if e·d mod φ = 1. For example 7⁻¹ mod 40 = 23, because 7 × 23 = 161.
+
+@ euclid | Euclidean algorithm | sec-rsa | H06 s19-20
+Finds the GCD by dividing again and again and keeping the remainders. The extended version also gives the modular inverse.
+! dividing, finds, keeping, remainders
+
+@ hash | Cryptographic hash function | sec-hash-pki
+Turns an input x into a hash h(x). It should have preimage, second-preimage and collision resistance.
+! cryptographic
+
+@ preim | Preimage resistance | sec-hash-pki
+Given y, you can't find an x with h(x) = y.
+~ oneway
+
+@ secpre | Second-preimage resistance | sec-hash-pki
+Given x, you can't find another x' with the same hash.
+
+@ collis | Collision resistance | sec-hash-pki
+You can't find any pair of inputs with equal hashes.
+~ secpre
+
+@ cert | Certificate | sec-hash-pki
+A certificate authority's signature that binds a public key to an identity, such as a domain name.
+~ dsig
+
+@ ca | Certificate authority | sec-hash-pki
+The CA signs certificates, so others can trust that a public key belongs to an identity.
+! others, trust
+
+@ padlock | HTTPS padlock | sec-hash-pki
+Tells the user that the key belongs to whoever controls the domain.
+- Says nothing about the site being honest
+
+# proto | Security protocols | Q3 · Ch05 | a tool can search for attacks
+= Building blocks
+: secproto
+: session < secproto : sets up a | nonce < secproto : fresh with a | bindname < secproto : says who
+: longterm < session : protected by | keyconf < session : proved by
+= Protocols and their attacks
+: nspk | dh | otway
+: mitm < nspk, dh : attacked by | typeflaw < otway : attacked by
+: lowe < mitm : fixed in NSPK by
+= More kinds of attack
+: [What the intruder does] replay, masq, reflect, oracle, binding
+
+@ secproto | Security protocol | sec-protocols | Ch05 s8-12
+Rules for exchanging messages that use cryptography to reach security goals, such as authentication or key establishment.
+~ intruder, nspk
+! cryptography, reach
+
+@ session | Session key | sec-protocols | Ch05 s11-12, s25
+A new key generated for each protocol run.
++ Separates communications in different sessions, so old messages can't be replayed
+
+@ longterm | Long-term key | sec-protocols | Ch05 s11-12, s25
+A key shared initially with the trusted server, used to encrypt session keys.
+
+@ nonce | Nonce | sec-protocols | Ch05 s5
+A number used once: a fresh random value that proves a message is not old.
+~ replay
+! not, proves, value
+
+@ bindname | Binding names | sec-protocols | Ch05 s20
+Put who is talking to whom inside the encryption, so an intruder can't change it.
+~ lowe, binding
+! change
+
+@ keyconf | Key confirmation | sec-protocols | Ch05 s34
+Each side can verify that the other has in fact received the key.
+! side
+
+@ nspk | Needham-Schroeder (NSPK) | sec-protocols | Ch05 s5-6
+The Needham-Schroeder Public Key protocol (1978): Alice and Bob exchange nonces under each other's public keys, to authenticate each other.
+- Open to Lowe's man-in-the-middle attack
+~ nonce, pke
+! authenticate, open
+
+@ dh | Diffie-Hellman | sec-protocols | Ch05 s42-43
+Key exchange: A sends g^x mod p, B sends g^y mod p, and both compute the same key g^(xy) mod p.
+- Without authenticating the half-keys, a man in the middle ends up knowing both keys
+~ asym, dsig
+! ends, same
+
+@ otway | Otway-Rees | sec-protocols | Ch05 s45-47
+A server-based protocol that provides authenticated key distribution.
+- No entity authentication or key confirmation
+- A name field can be mistaken for the key
+~ keyconf
+
+@ mitm | Man in the middle | sec-protocols | Ch05 s41-43
+The intruder sits between A and B in two parallel sessions, and passes on or changes their messages.
+* A messenger villager who opens every letter, writes a new one and delivers that instead. Both sides think the other wrote it.
+! changes, passes, sits
+
+@ typeflaw | Type flaw attack | sec-protocols | Ch05 s41, s44
+A field is read as a different type than intended, for example a name taken for a key.
+! taken
+
+@ lowe | Lowe's fix | sec-protocols
+Put B's name inside the second message: B → A: {NA, NB, B}pk(A). Now A knows who replied, which stops the attack.
+~ nspk
+! now
+
+@ replay | Replay attack | sec-protocols | Ch05 s25, s41
+The intruder sends old messages again.
+
+@ masq | Masquerading attack | sec-protocols | Ch05 s41
+The intruder pretends to be another principal.
+~ spoof
+
+@ reflect | Reflection attack | sec-protocols | Ch05 s41
+A message is sent back to its own sender.
+~ otway
+
+@ oracle | Oracle attack | sec-protocols | Ch05 s41
+Takes advantage of normal protocol responses as an encryption or decryption service.
+~ secproto
+
+@ binding | Binding attack | sec-protocols | Ch05 s41, s48
+A message is used in a different context than originally intended.
+
+# formal | Formal analysis | Q3 · Ch06 | protocols are only part of the software
+= Checking a protocol by tool
+: formalm
+: anb < formalm : describe it in | intruder < formalm : assume the worst | ofmc < formalm : search with
+: inik < anb : must state | dyclose < intruder : can derive
+= Goals in AnB
+: [What the arrow promises] gsecure, gauth, gconf
+= What the intruder can derive
+: [Dolev-Yao rules] axiom, compos, proj, decsym, decasym, opensig, algebra
+= Why no tool is perfect
+: halting
+: rice < halting : more general
+: semi < rice : so tools are
+
+@ formalm | Formal protocol analysis | sec-formal | Ch06 s6-12
+Models a protocol and its security goals mathematically, then checks whether the protocol meets them.
+~ secproto, semi
+! checks
+
+@ anb | AnB notation | sec-formal | Ch06 s16-18
+Alice and Bob notation: describes a protocol by its types, knowledge, actions and goals.
+~ gsecure, gauth, gconf
+
+@ inik | Initial knowledge | sec-formal | Ch06 s17
+What each role knows at the start. Keep it minimal.
+- Extra knowledge makes false attacks appear: found in the model but not real
+! start
+
+@ intruder | Dolev-Yao intruder | sec-protocols, sec-formal | Ch05 s20; Ch06 s25, s37
+Can see and control every message on the network, may act as a legitimate user, and knows old session keys. It can only decrypt a message if it has the key.
+~ mitm
+! decrypt
+
+@ dyclose | Dolev-Yao closure | sec-formal | Ch06 s37
+DY(M): everything the intruder can derive from the messages M it knows, using the rules.
+~ axiom, compos, proj, decsym, decasym, opensig, algebra
+
+@ gsecure | A \*->\* B: M (secure) | sec-formal | Ch06 s17
+A secure channel: both authentic and confidential.
+! both
+
+@ gauth | A \*-> B: M (authentic) | sec-formal | Ch06 s17
+B knows that the message came from A.
+~ authn
+
+@ gconf | A ->\* B: M (confidential) | sec-formal | Ch06 s17
+Only B can read the message.
+~ conf
+
+@ axiom | Axiom | sec-formal | Ch06 s37
+Every message in the intruder's knowledge M is derivable.
+
+@ compos | Composition | sec-formal | Ch06 s37
+From derivable t1 ... tn, apply a public function f to get f(t1, ..., tn).
+
+@ proj | Projection (Proj) | sec-formal | Ch06 s37
+From a derivable pair, get either part.
+
+@ decsym | DecSym | sec-formal | Ch06 s37
+From {|m|}k and the key k, get m: symmetric decryption.
+~ sym
+
+@ decasym | DecAsym | sec-formal | Ch06 s37
+From {m}k and the private key inv(k), get m: asymmetric decryption.
+~ asym
+
+@ opensig | OpenSig | sec-formal | Ch06 s37
+From a signature {m}inv(k), get m, since signing does not hide the content.
+~ dsig
+
+@ algebra | Algebra | sec-formal | Ch06 s37
+If s is derivable and s equals t by the algebraic properties, then t is derivable, for example exp(exp(g, y), x) = exp(exp(g, x), y).
+~ dh
+
+@ ofmc | OFMC | sec-formal | Ch06 s12-13
+The Open-source Fixed-point Model Checker: a tool that searches a protocol for attacks.
++ An attack it finds is real (in the model)
+- Finding none is not a proof of security
+~ semi
+! searches
+
+@ halting | Halting problem | sec-formal | Ch06 s9-11
+No program can decide, for every program and input, whether it terminates. It is undecidable.
+
+@ rice | Rice's theorem | sec-formal | Ch06 s8
+By this theorem, verifying security protocols is undecidable in general: no procedure can decide for every protocol whether it is secure.
+
+@ semi | Semi-decision procedure | sec-formal | Ch06 s12
+Can confirm an attack by finding it, but can't always say that there is none.
+! always, confirm
+
+# design | Secure software and design | Q4 · H13 | find the threats before you build
+= From mistake to rating
+: defect
+: weakness < defect : its class is a
+: cwe < weakness : listed in | vuln < weakness : in a real product
+: cve < vuln : listed in
+: cvss < cve : scored with
+= Security in every phase
+: shiftleft
+: sdl < shiftleft : done with
+: [Seven phases, in order] straining, sreq, sdesign, simpl, sverif, srelease, sresponse < sdl : has
+= Secure design principles
+: [Design security in] leastp, mediate, sdefault, depth, surface
+
+@ defect | Defect | sec-sdl | H13 s8, s10-11
+A problem (bug or fault) introduced in requirements, design, implementation or configuration. It may remain undetected until later.
+
+@ weakness | Weakness | sec-sdl | H13 s8
+A class of mistake that can contribute to vulnerabilities.
+
+@ cwe | CWE | sec-sdl | H13 s9
+Common Weakness Enumeration: the list of weakness classes, for example CWE-89 for SQL injection.
+~ sqli
+
+@ vuln | Vulnerability | sec-sdl | H13 s8
+A specific, exploitable instance of a weakness in a particular system.
+~ risk, sca
+
+@ cve | CVE | sec-sdl | H13 s9, s16
+Common Vulnerabilities and Exposures: the list of specific, publicly disclosed vulnerabilities.
+~ cwe, cvd
+
+@ cvss | CVSS | sec-sdl | H13 s9, s16
+Common Vulnerability Scoring System: scores the severity of a vulnerability.
+
+@ shiftleft | Shift left | sec-sdl | H13 s10-12
+Security work starts early in development instead of at the end.
++ Fixing problems earlier is cheaper
+! end
+
+@ sdl | Security Development Lifecycle | sec-sdl | H13 s12-13
+Microsoft's SDL puts security activities into every phase of development. Security is not a final test.
+~ sd.sdlc
+
+@ straining | Training | sec-sdl | H13 s13
+Phase 1: security awareness and role-specific training.
+
+@ sreq | Requirements | sec-sdl | H13 s13-14
+Phase 2: security and privacy requirements. A good one is specific, testable, tied to a threat, implemented by a control and verifiable after change.
+
+@ sdesign | Design | sec-sdl | H13 s13
+Phase 3: secure design and threat modelling.
+~ tm, leastp
+
+@ simpl | Implementation | sec-sdl | H13 s13; H17-18 s12
+Phase 4: secure coding, static analysis (SAST) and dependency security.
+~ sast, sca
+
+@ sverif | Verification | sec-sdl | H13 s13
+Phase 5: dynamic testing (DAST), fuzzing and penetration testing.
+~ dast, fuzz
+
+@ srelease | Release | sec-sdl | H13 s13
+Phase 6: a final security review, response readiness and secure deployment.
+
+@ sresponse | Response | sec-sdl | H13 s13
+Phase 7: monitoring, vulnerability disclosure and incident response.
+~ cvd
+
+@ leastp | Least privilege | sec-sdl | H13 s15
+Give a user or program only the permissions that it needs.
++ Limits the damage caused by compromise
+~ eop, pinject
+! program
+
+@ mediate | Complete mediation | sec-sdl | H13 s15
+Every access to a protected object or operation must be authorised.
+~ a01
+
+@ sdefault | Secure by default | sec-sdl | H13 s15
+The system is safe before the user configures it otherwise.
+~ a02
+
+@ depth | Defence in depth | sec-sdl | H13 s15
+Protect a system with several layers of protection.
++ Reduces the impact when one control fails
+* Walls, a moat, torches and an iron door: one gap does not mean the base is lost.
+
+@ surface | Minimise attack surface | sec-sdl, sec-stride | H13 s15; H14 s13
+Remove unnecessary functionality, interfaces and privileges. The attack surface is all the ways an attacker can interact with the system.
+~ boundary
+! all
+
+# threat | Threat modelling | Q4 · H14 | the most common web risks have a list
+= Look at the system
+: tm
+: asset < tm : what? | actor < tm : against whom? | boundary < tm : where?
+: stride < asset, actor, boundary : find the threats with
+= STRIDE: one threat per letter
+: [Each breaks a property] spoof, tamper, repud, infodis, dos, eop
+: risk < ^ : then rate the
+: [Four ways to treat it] accept, elim, mitig, transfer < risk : and choose
+= Other approaches
+: atree | pasta | linddun
+
+@ tm | Threat modelling | sec-stride | H14 s4-12, s25
+Analysing a representation of a system to find what can go wrong. The output is a list of threats and their mitigations.
++ Turns a system design into security decisions that can be implemented and tested
+~ sdesign, atree, pasta, linddun
+! analysing, find, wrong
+
+@ asset | Asset | sec-stride | H14 s6, s12
+What you are protecting, with its security objectives (confidentiality, integrity, availability, privacy).
+~ cia
+
+@ actor | Threat actor | sec-stride | H14 s5, s7
+Who might attack, and what they can do: a casual attacker or a targeted attack.
+
+@ boundary | Trust boundary | sec-stride | H14 s13
+A place in the system where the level of privilege changes, for example between the internet and a web server. Threats are looked for where data crosses it.
+
+@ stride | STRIDE | sec-stride | H14 s14
+A framework that classifies threats: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege. It is not a list of vulnerabilities, and categories can co-occur.
+~ spoof, tamper, repud, infodis, dos, eop
+
+@ spoof | Spoofing | sec-stride | H14 s16
+An attacker pretends to be a legitimate user, service or device. Breaks authentication.
+
+@ tamper | Tampering | sec-stride | H14 s14, s17
+Unauthorised modification of data, code or configuration. Breaks integrity.
+! configuration
+
+@ repud | Repudiation | sec-stride | H14 s18
+An actor can deny having performed an action, because the system lacks evidence. Breaks non-repudiation.
+~ a09
+
+@ infodis | Information disclosure | sec-stride | H14 s19
+Unauthorised read access to data. Breaks confidentiality.
+
+@ dos | Denial of service | sec-stride | H14 s20
+Degradation or loss of the system's ability to do its job. Breaks availability.
+! job
+
+@ eop | Elevation of privilege | sec-stride | H14 s21
+Gaining permissions beyond those legitimately granted. Breaks authorisation.
+
+@ risk | Risk | sec-stride | H14 s22-24
+Risk = likelihood × impact: the expected harm when a threat exploits a vulnerability.
+
+@ accept | Accept (retain) | sec-stride
+Acknowledge the risk and keep it as is, when it is not cost-effective to change.
+
+@ elim | Eliminate (avoid) | sec-stride
+Remove the activity or asset, so the risk cannot occur.
+
+@ mitig | Mitigate (reduce) | sec-stride
+Implement controls to lower the likelihood, the impact, or both.
+~ depth
+
+@ transfer | Transfer (share) | sec-stride
+Shift the financial or operational consequences to a third party.
+
+@ atree | Attack trees | sec-stride | H14 s11
+An approach to threat modelling that is useful for attacker goals and attack paths.
+
+@ pasta | PASTA | sec-stride | H14 s11
+An approach to threat modelling that is useful for risk and business impact.
+
+@ linddun | LINDDUN | sec-stride | H14 s11
+An approach to threat modelling that is useful for privacy and data protection.
+
+# owasp | Vulnerabilities and OWASP | Q4 · H15–16 | tools can find some of these
+= The ten most critical web risks
+: owasp
+: [Top 10:2025, in order] a01, a02, a03, a04, a05, a06, a07, a08, a09, a10 < owasp : lists
+= Broken access control, up close
+: [Weaknesses behind A01] missauth, idor, ptrav, ssrf
+: denydef < ^ : prevented by
+= Injection, up close
+: sqli | xss
+: pquery < sqli : fixed by | outenc < xss : fixed by
+= Injection into a shell
+: cmdi
+: safeapi < cmdi : fixed by
+= Two kinds of XSS
+: rxss | sxss
+
+@ owasp | OWASP Top 10 | sec-owasp | H15-16 s3-4
+A standard awareness document from the Open Worldwide Application Security Project: the ten most critical web application security risks.
+~ cwe
+
+@ a01 | A01 Broken Access Control | sec-owasp | H15-16 s5-10
+An actor can act outside their intended permissions.
+~ missauth, idor, ptrav, ssrf
+
+@ a02 | A02 Security Misconfiguration | sec-owasp | H15-16 s11-14
+Security-relevant settings are unsafe, incomplete or left at default values, for example debug features exposed in production.
+
+@ a03 | A03 Supply Chain Failures | sec-owasp | H15-16 s15-18
+Software supply chain failures: the software you deliver inherits risk from the components, build tools and repositories you depend on.
+~ sca, sbom
+
+@ a04 | A04 Cryptographic Failures | sec-owasp | H15-16 s19-22
+Sensitive data is unprotected, or cryptography is used with weak algorithms, randomness, keys or protocols.
+
+@ a05 | A05 Injection | sec-owasp | H15-16 s23-26
+Untrusted data is interpreted as commands, queries or executable content.
+~ sqli, xss, cmdi
+
+@ a06 | A06 Insecure Design | sec-owasp | H15-16 s27-30
+A required security control or business rule was never designed, so even correctly written code can remain unsafe: the server trusts a price sent by the client.
+~ tm
+
+@ a07 | A07 Authentication Failures | sec-owasp | H15-16 s31-34
+An attacker can be treated as another user, for example through unlimited automated password guessing or a weak password recovery.
+! through
+
+@ a08 | A08 Integrity Failures | sec-owasp | H15-16 s35-38
+Software or data integrity failures: code or data crosses a trust boundary and is trusted without verifying its integrity, like deserialising untrusted data.
+~ boundary, intg
+
+@ a09 | A09 Logging Failures | sec-owasp | H15-16 s39-42
+Security logging and alerting failures: security-relevant activity is not captured or acted on well enough, or the logs expose passwords.
+
+@ a10 | A10 Exceptional Conditions | sec-owasp | H15-16 s43-46
+Mishandling of exceptional conditions: errors are handled in a way that weakens security, for example failing open (allowing access when the check times out).
+~ sdefault
+
+@ missauth | Missing authorisation | sec-injection | H15-16 s6
+CWE-862: the program performs an action without checking whether the actor is allowed to do it. Hiding a button is not authorisation.
+
+@ idor | IDOR | sec-injection | H15-16 s7
+Insecure Direct Object Reference (CWE-639): an object is picked by its ID with no access check. Random IDs only make it harder to guess; the server must still check.
+
+@ ptrav | Path traversal | sec-injection | H15-16 s8
+CWE-22: reaching files outside the intended folder.
+
+@ ssrf | SSRF | sec-injection | H15-16 s9
+Server-Side Request Forgery (CWE-918): making the server send requests that the attacker chooses.
+
+@ denydef | Deny by default | sec-injection | H15-16 s5, s10
+Authorise the specific action on the specific resource, on the server, and refuse everything that is not explicitly allowed.
+~ mediate, leastp
+! refuse
+
+@ sqli | SQL injection | sec-injection | H15-16 s24
+CWE-89: untrusted data becomes part of the query instead of being a value.
+~ db.sql, taint
+
+@ xss | Cross-site scripting | sec-injection | H15-16 s25
+XSS (CWE-79): untrusted text is put into a web page and runs as a script.
+~ rxss, sxss
+! runs
+
+@ cmdi | Command injection | sec-injection | H15-16 s23, s26
+Untrusted data is interpreted as a command by a shell.
+
+@ pquery | Parameterised query | sec-injection | H15-16 s24, s26
+Keeps the user's data separate from the query text.
++ The fix for SQL injection
+* An item frame: whatever you put in it is shown as an item. It can never become part of the wall.
+
+@ outenc | Output encoding | sec-injection | H15-16 s25-26
+Encode untrusted text for the context where it is output, so the browser shows it instead of running it.
+! browser, running
+
+@ safeapi | Avoid shells and eval | sec-injection | H15-16 s26
+Use a direct, safe API instead of a shell or eval-style execution.
+
+@ rxss | Reflected XSS | sec-injection
+The script comes back in the response to a crafted request.
+
+@ sxss | Stored XSS | sec-injection
+The script is saved on the server and shown to other users.
+~ rxss
+
+# testing | Security testing | Q4 · H17–18 | what about AI, and after release?
+= Without running the code
+: statican
+: typecheck < statican : types | lint < statican : quality | sast < statican : security
+: taint < sast : follows data with
+= When a tool is wrong
+: fpos | fneg
+= Running the code
+: dast
+: fuzz < dast : try many inputs | pdetect < dast : finds with chance
+: rfuzz < fuzz : random | mfuzz < fuzz : change real ones | gfuzz < fuzz : build from rules
+= What guides the fuzzer?
+: [Feedback] bbox, gbox, wbox
+: sanit < ^ : made sharper by
+= Code you did not write
+: sca
+: sbom < sca : keeps an
+
+@ statican | Static analysis | sec-testing | H17-18 s12, s37
+Inspects code without running the application.
++ Lower operational risk, because the code is not executed
+
+@ typecheck | Type checking | sec-testing | H17-18 s12-13
+Are values used consistently with their intended types? For example with mypy.
+
+@ lint | Linting | sec-testing | H17-18 s12, s14-15
+Code quality: is the code hard to maintain, error-prone or suspicious? For example with Ruff or Pylint.
+
+@ sast | SAST | sec-testing | H17-18 s17-24
+Static Application Security Testing: analyses code for security weaknesses without running it.
++ Treats both branches of every if as feasible, so a flow inside `if x == 42` is found
+- False positives on infeasible paths
+- Misses business-logic flaws (false negatives)
+~ dast, fpos, fneg
+
+@ taint | Taint analysis | sec-testing | H17-18 s20-21
+Can untrusted data (the source) reach a sensitive operation (the sink)?
+
+@ fpos | False positive | sec-testing | H17-18 s15, s21
+The tool reports a problem that is not real, for example on an infeasible path.
+
+@ fneg | False negative | sec-testing | H17-18 s22
+A real flaw that the tool misses. No findings is not proof that the software is secure.
+~ fpos
+
+@ dast | DAST | sec-testing | H17-18 s25-27, s37
+Dynamic Application Security Testing: tests the running application through its interfaces.
++ Observes the real behaviour of the running system
+- Finds only what it executes
+- Can break production systems, so use a controlled test environment
+
+@ pdetect | Probability of detection | sec-testing
+P(detect) = P(reach the sink) × P(trigger it): both must happen.
+~ rfuzz
+! detection, probability
+
+@ fuzz | Fuzzing | sec-testing | H17-18 s26-31
+A dynamic testing technique: run the program with many generated or mutated inputs, and watch for failures.
+~ bbox, gbox, wbox
+! watch
+
+@ rfuzz | Random fuzzing | sec-testing | H17-18 s32
+Completely random inputs, with no knowledge of the input format.
++ Simple to implement; can uncover basic issues such as crashes
+- Low probability of finding meaningful bugs: inputs are often rejected early as invalid
+
+@ mfuzz | Mutation-based fuzzing | sec-testing | H17-18 s33
+Mutates well-formed sample inputs to create test cases.
++ Effective for discovering bugs
+- Requires initial well-formed inputs, and may miss unexplored formats
+
+@ gfuzz | Generation-based fuzzing | sec-testing | H17-18 s34
+Generates inputs from scratch, using a model or formal specification.
++ Better exploration of valid and invalid inputs
+- Requires understanding the format; more effort and more resources
+
+@ bbox | Black-box fuzzing | sec-testing | H17-18 s31
+The fuzzer gets no feedback about the inside of the program.
+! fuzzer
+
+@ gbox | Grey-box fuzzing | sec-testing | H17-18 s31
+Coverage-guided: the feedback reports which code was explored.
+~ bbox
+
+@ wbox | White-box fuzzing | sec-testing | H17-18 s31
+Uses reasoning or richer information about the program.
+
+@ sanit | Sanitizers | sec-testing | H17-18 s36
+Tools that detect memory and concurrency bugs that may not even cause a crash, such as AddressSanitizer.
+~ fuzz
+
+@ sca | SCA | sec-supply-ai-response, sec-testing | H17-18 s38
+Software Composition Analysis: inventories a project's direct and transitive dependencies and matches them against known vulnerabilities.
+
+@ sbom | SBOM | sec-supply-ai-response | H15-16 s18; H19 s11
+Software Bill of Materials: a list of every component in the software.
+
+# after | AI and disclosure | Q4 · H19–20 |
+= Developing with AI
+: aidev
+: specdev < aidev : say what you want | agent < aidev : let it act
+: pinject < agent : attacked by | harness < agent : held by a
+: skill < harness : extended by
+= Packages that do not exist
+: pkghall
+= Telling the vendor
+: cvd | fulldis
+: bounty < cvd : rewarded by a
+= Selling a vulnerability
+: whitem | greym | blackm
+: broker < greym : run by a | caas < blackm : sold as
+
+@ aidev | AI-assisted development | sec-supply-ai-response | H19 s4-9, s17
+An AI suggests code, answers questions, or takes on whole tasks as an agent.
+- AI-generated code, tests and dependencies need independent review
+~ sast
+! answers
+
+@ specdev | Specification-driven development | sec-supply-ai-response | H19 s5, s8
+Define the required behaviour, constraints and acceptance criteria first, including the security policy, then test the result independently.
+~ sreq
+! first, including, result
+
+@ agent | Coding agent | sec-supply-ai-response | H19 s4-6, s14
+An AI model that can use tools, modify files and run tests.
+- Needs least privilege: instructions are not security controls
+~ leastp
+
+@ pkghall | Package hallucination | sec-supply-ai-response | H19 s11
+An AI assistant suggests a package name that does not exist. Attackers can register that name themselves, so check every package before installing it.
+~ aidev, a03
+
+@ pinject | Prompt injection | sec-supply-ai-response | H19 s13, s16
+Content that the AI reads redirects what it does. Treat user inputs and retrieved content as untrusted.
+~ a05
+! reads
+
+@ harness | Harness | sec-supply-ai-response | H19 s5-6, s14, s17
+The part around the model that manages context, tools and the execution loop.
++ Access limits enforced here are real controls, outside the model
+! limits
+
+@ skill | Agent Skills | sec-supply-ai-response | H19 s15, s17
+Reusable task guidance that extends what an agent can do.
+- Can influence the agent, so review its source, version and scripts
+~ a03
+
+@ cvd | Coordinated disclosure | sec-supply-ai-response | H20 s5
+Report privately to the vendor, give the vendor a remediation window, and only then publish the details.
++ The vendor can develop and distribute a fix before public disclosure
++ Still ensures public disclosure if the vendor fails to act
+~ fulldis, whitem
+
+@ fulldis | Full disclosure | sec-supply-ai-response | H20 s5
+Immediate public release of the detailed vulnerability information.
++ Maximises transparency, and pressures vendors to patch quickly
+- Increases short-term exploitation risk if no fix is available yet
+
+@ bounty | Bug bounty | sec-supply-ai-response | H20 s7
+An organisation rewards researchers for reporting vulnerabilities directly to it, under a defined scope and legal terms.
+~ whitem
+
+@ whitem | White market | sec-supply-ai-response | H20 s6-7
+Defensive and legal: legitimate platforms that prioritise coordinated disclosure.
+
+@ greym | Grey market | sec-supply-ai-response | H20 s6, s8
+Legal but ethically contentious: vulnerabilities are bought and sold without always telling the vendor.
+! telling
+
+@ blackm | Black market | sec-supply-ai-response | H20 s6, s9
+Illegal and criminal: vulnerabilities and exploits are traded for malicious purposes.
+
+@ broker | Vulnerability broker | sec-supply-ai-response | H20 s8
+Buys zero-day exploits and resells them to selected clients, often governments.
+
+@ caas | Cybercrime as a service | sec-supply-ai-response | H20 s9
+Ready-made exploit tools and infrastructure on subscription, such as Ransomware-as-a-Service.
+- Lowers the technical barrier for cybercrime

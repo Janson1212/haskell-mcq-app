@@ -22,6 +22,8 @@ A phone quiz for four courses. Switch between them at the top of the home screen
 
 **My weeks** (every course; "My chapters" for Haskell, "My topics" for Security): tick the weeks you have studied, then choose **Questions**, **Cards** or **Both**. A round uses only those weeks: 10 questions, 20 cards, or 16 shuffled together (8 + 8). Missed only works the same way. Your ticks are remembered, progress is shared with the other tabs, and the mocks are left out.
 
+**Knowledge** (bottom bar; Databases, Software Dev and Security): a flowchart of every keyword in the module, topic by topic. Tap a keyword for what it means, its pros and cons if it has any, tags for what it relates to, and its slides. Search looks through all three modules.
+
 Rounds of up to ten (practice), twenty (cards) or a full paper (mocks). Works offline and saves your progress on the phone.
 Where every fact comes from: [SOURCES.md](SOURCES.md).
 
@@ -47,6 +49,7 @@ The app used to be called "COM2413 Ch 7 Types Quiz". An icon installed before th
 - `src/sd/`: the ECM2414 banks (`weekly.py`, `mock.py`, `know.py`) and `javacheck.py` (Java checks).
 - `src/sec/`: the ECM2426 bank (`topics.py`, `know.py`).
 - `src/cards/`: the four flashcard decks (`hs.py`, `db.py`, `sd.py`, `sec.py`) and `check.py`, the word check that keeps each card inside its source.
+- `src/kw/`: the Knowledge page's keywords (`db.txt`, `sd.txt`, `sec.txt`) and their checks.
 - In every bank the correct option is written first. The app shuffles the options.
 - `src/template.html`, `src/sw.js`, `src/manifest.webmanifest`: the app shell.
 
@@ -55,6 +58,7 @@ The app used to be called "COM2413 Ch 7 Types Quiz". An icon installed before th
 cd src
 python3 build.py         # checks both courses, re-verifies every checkable Databases answer, writes ../docs
 python3 build.py --ghc   # also re-verifies every Haskell answer with GHC 9.4.7
+python3 build.py --slides # also checks the Knowledge keywords against the lecture slides (needs the PDFs and PyMuPDF)
 python3 build.py --java  # also runs the ECM2414 Java checks (needs javac and java)
 ```
 

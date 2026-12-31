@@ -683,3 +683,17 @@ The ECM2414 exam can ask for a diagram drawn by hand, marked on the right classe
 **Abstract Factory** (Design Patterns1 s24) also has a diagram on the slides. It was left out: its nine classes and crossing lines could not be drawn legibly at phone size.
 
 The key under each diagram (which line means which relationship) is not on the slides. It was checked against [Class diagram](https://en.wikipedia.org/wiki/Class_diagram) (Wikipedia, opened 2026-12-30), "Relationships": generalization/inheritance is a hollow triangle at the superclass end; realization is a dashed line with a hollow triangle at the interface end; an association is a solid line, an open arrowhead showing it can be navigated that way; a dependency is a dashed line with an open arrow from client to supplier; aggregation is a hollow diamond at the containing class. That page does not say abstract classes are written in italics; that convention is taken from the slides, which put the abstract Creator and Product in italics (Design Patterns1 s18, s20).
+
+# Knowledge page keywords (added 2026-12-31)
+
+639 keywords (Databases 229, Software Dev 202, Security 208) in `src/kw/`. Each one shows the slides it comes from and the link of its knowledge card, listed in the sections above.
+
+**How they were checked:**
+- `python build.py --slides` compares every content word of a keyword's name, meaning, pros and cons with the text of the slides it cites and its knowledge card. All 639 pass, and a fact planted on each one is caught.
+- 151 entries also use words that are not on their slides. Those words were read against the slide one by one and are listed on the entry's `!` line.
+- This is a word check, not a meaning check. The arrow labels, box titles and "Picture it" comparisons are not covered by it; they were checked by reading.
+- Pros and cons are given only where the slides or a knowledge card support them, so many keywords have none.
+
+**Outside source:** *Social engineering* (H03 part 1 s9 is only a video link) was written from [Social engineering (security)](https://en.wikipedia.org/wiki/Social_engineering_(security)) (Wikipedia, opened 2026-12-31).
+
+**Hash functions, salts and certificates** have no slides in the folder (the week 4 slides are missing). They rest on the `sec-hash-pki` knowledge card and H15-16.

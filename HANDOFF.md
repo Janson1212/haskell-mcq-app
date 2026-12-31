@@ -3,6 +3,14 @@
 Written 2026-12-16. It was first written for the session that added a second course, and was updated after that course was added.
 It describes what exists and what has been verified. `AGENTS.md` maps its sections to tasks: read the ones your task needs, and all of it before adding a course, a bank or a new kind of paper.
 
+**Update, 2026-12-31: the Knowledge page.** A bottom bar on home switches between **Quiz** and **Knowledge**: a flowchart of every keyword for Databases (which the student calls "data structures"), Software Dev and Security (639 keywords, 42 topics). Tapping a keyword opens a sheet with its meaning, pros, cons, "Relates to" tags, slide refs and a link.
+- **Content:** `src/kw/db.txt`, `sd.txt`, `sec.txt`; the format is explained at the top of `src/kw/__init__.py`. Find one by id: `grep -n '^@ tpl' src/kw/*.txt`. Tags are made from the arrows plus the `~` lines, always both ways. Ids are not tied to any saved progress, so they may change.
+- **Checks on every build:** each keyword is on its chart once, explained and related to something; arrows join neighbouring rows only and never cross; names fit their row.
+- **`python build.py --slides`** (needs PyMuPDF and the PDFs in `Downloads`) checks every word of an entry against the slide pages it cites and its knowledge card. A `!` line lists paraphrases someone has read against the slide. It does **not** check arrow labels, box titles or the `*` "Picture it" lines: read those yourself (one box title claimed an order the slides don't give).
+- **"Picture it" lines** (`*`) follow the student's rule of tying new ideas to things they know (Minecraft first). They are marked as not for the exam.
+- **App side** (template, "Knowledge"): arrows are measured from the boxes on screen and redrawn on resize. When a child has several parents each arrow lands on its own spot: merged lines once seemed to say that deferred update needs UNDO. The page and the sheet are history entries, so close them through `back()`, never by hiding them directly. The page reads and writes no progress.
+- **Test:** `tools/knowledge-test.js` opens every keyword and measures every arrow. Run it with `ONLY=db`, `sd`, `sec` and `ui` side by side (about 10 seconds). Tall element screenshots show the sticky header in the middle; that is the screenshot, not the app.
+
 **Update, 2026-12-30: UML class diagram cards.** The exam can ask for a pattern's class diagram drawn by hand, so four ECM2414 cards (at the end of `src/cards/sd.py`) ask for one: `C(..., uml="factory" | "builder" | "decorator" | "command")`.
 - **Diagrams** are specs in `src/cards/uml.py` (classes with x, y, width, stereotype, attributes, operations; edges `ext`, `real`, `assoc`, `dep`, `agg` with box sides), drawn to SVG at build time and packed as the card's `uml`. The template shows it under the back in `.fc-uml`, which scrolls sideways (with a swipe hint) when wider than the phone; colours come from the theme, so dark mode works.
 - **Checks:** every class name, method and label in a diagram must be in the card's knowledge card (`card_text()` adds `uml.text()`), so the knowledge cards were extended from the slides; `uml.problems()` fails the build on text too wide for its box, overlapping boxes or an edge to a missing class; the self-test plants a class in every diagram. `SOURCES.md` "UML class diagram cards" lists the slides and the two places the diagrams differ from them (realization drawn dashed).
@@ -107,6 +115,7 @@ The answer keys are plain text in the private repo only. In the built page, the 
 ```
 src/bank.py               Ch 7 bank (correct option FIRST; the app shuffles)
 src/basics.py             Basics bank (same format + ref + check)
+src/kw/                   The Knowledge page: one keyword file per module, its checks and packing, and the --slides check
 src/template.html         The whole app: HTML + CSS + JS in one file, with placeholders
 src/sw.js                 Service worker (offline cache)
 src/manifest.webmanifest  PWA manifest (name and short_name "Revision Quiz")
@@ -119,6 +128,7 @@ src/db/fixtures.py        Example tables: RA relations, SQL schemas (SHOP, HOTEL
 src/db/dbcheck.py         The checker: SQL on SQLite, RA evaluator, FDs/keys/normal forms, schedules, locking, recovery, BLP, parity
 docs/                     Built app (generated, never edit by hand), plus the icons
 tools/e2e-test.js         Playwright phone test (360x740) of the whole app
+tools/knowledge-test.js   Phone test of the Knowledge page (every keyword, arrow and tag)
 tools/screenshots.js      Screenshots of a basics question and its feedback
 tools/offline-404-test.js Checks the installed app survives the site returning 404
 tools/icons.js            Renders the app icons (PNG) from inline SVG

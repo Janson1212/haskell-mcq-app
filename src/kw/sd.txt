@@ -1,0 +1,1036 @@
+# sdlc | The lifecycle and its methods | Week 1 · SDLC | the code itself starts with classes
+= The software development lifecycle
+: sdlc
+: [Six phases, in order] req, design, impl, test, deploy, evol < sdlc : goes through
+= Choosing a methodology
+: method
+: waterfall < method : one phase at a time | proto < method : try ideas first | rad < method : lean on tools
+= Agile
+: agile
+: scrum < agile : as a framework | pair < agile : as a practice
+: sprint < scrum : works in | driver < pair : who types | navigator < pair : who directs
+: [Scrum's meetings] splan, daily, sreview < sprint : has
+
+@ sdlc | Software development lifecycle | sd-sdlc | SDLC s8-10
+The SDLC represents the development of software as phases or sets of activities. The exam's list has six: requirements analysis, system design, implementation, testing, deployment, evolution.
++ A predictable process that can be managed, to improve quality
+~ method, vmodel
+
+@ req | Requirements analysis | sd-sdlc
+What problem does the system address, is it feasible, what will it do, and who are the users?
+~ uat
+
+@ design | System design | sd-sdlc
+Decides the hardware, software and network requirements, and what is built in-house or bought.
+~ pattern
+! decides
+
+@ impl | Implementation | sd-sdlc
+The phase in which the software itself is written, following the design.
+~ vc
+! following
+
+@ test | Testing | sd-sdlc, sd-testing-kinds
+Runs to detect and fix defects. Testing shows that software fails under specific conditions; it cannot show it is correct under all.
+~ vmodel, limits
+
+@ deploy | Deployment | sd-sdlc
+Once the software has passed testing, deliver it to end users, making it available for real-world use. The slides' diagram leaves it out, but the mark scheme wants it.
+! wants
+
+@ evol | Evolution (maintenance) | sd-sdlc
+Ongoing support after deployment, to resolve issues and improve the software. If modifications are needed, return to requirements.
+
+@ method | Development methodology | sd-sdlc | SDLC s11, s19
+A way of organising the phases: Waterfall, Prototyping, Rapid Application Development or Agile. The choice depends on the project type and the resources available.
+~ agile
+! organising
+
+@ waterfall | Waterfall | sd-sdlc
+Breaks the lifecycle into distinct sequential phases, and each phase needs sign-off before the next. Use it for small projects with a stable product definition and fixed, unambiguous requirements.
++ Very well-documented projects
+- Errors propagate if not spotted, and are expensive to fix
+~ agile, vmodel
+* Building a whole castle from one blueprint: if the blueprint is wrong, you find out when the roof goes on.
+! lifecycle
+
+@ proto | Prototyping | sd-sdlc
+Builds low-functionality prototypes with end users, to try ideas, learn and get feedback. It is not a complete methodology.
++ Involves end users and gives feedback
+- Prototypes are often discarded
+
+@ rad | Rapid Application Development | sd-sdlc | SDLC s14
+RAD relies heavily on tools (IDEs, GUI builders, database systems) and interleaves planning and implementation.
++ Tools reduce development time and costs
+- When time runs short, requirements are cut rather than the deadline extended
+
+@ agile | Agile | sd-agile, sd-sdlc | SDLC s15-18
+A software development practice based on short iterative sprints.
++ User engagement, and rapid development of a usable product
++ Early testing catches bugs; small incremental changes reduce risk
+
+@ scrum | Scrum | sd-agile
+An agile way of working in short fixed-length sprints, with a planning meeting, a daily scrum and a sprint review.
+
+@ sprint | Sprint | sd-agile
+A short, fixed-length period, typically 2-4 weeks, that delivers deployable software at its end.
+~ agile
+! period
+
+@ splan | Sprint planning | sd-agile | SDLC s16
+The meeting that decides which items will be worked on and identifies the sprint's tasks.
+
+@ daily | Daily scrum | sd-agile | SDLC s16
+A meeting each day that summarises the previous day's work and the coming day's work, to foster collaboration.
+
+@ sreview | Sprint review | sd-agile
+Completed software is demonstrated, and the project owner decides what is complete.
+
+@ pair | Pair programming | sd-agile | SDLC s17
+Two people work on one programming task and swap roles periodically.
++ Better productivity than two programmers working independently
++ Spreads project knowledge, and transfers skills to junior developers
+! spreads, transfers
+
+@ driver | Driver | sd-agile
+In pair programming, the one who types the code.
+~ navigator
+
+@ navigator | Navigator | sd-agile
+In pair programming, the one who directs the overall programming.
+
+# nested | Nested classes and lambdas | Weeks 1–3 · Nested classes, Concurrency III | next, many things at once
+= Classes inside classes
+: encap
+: nested < encap : can increase
+: snested < nested : declared static | inner < nested : not static
+: qthis < inner : reach the outer | local < inner : in a method | anon < inner : without a name
+= A close relative
+: enum
+= Passing code around
+: lambda
+: single < lambda : passed where there is a | lparts < lambda : written as
+
+@ encap | Encapsulation | sd-nested | Nested classes s5-9
+A class should include only the code relating to its own function, with its members hidden. It gets in the way when two classes are tightly coupled.
+~ builder
+
+@ nested | Nested class | sd-nested | Nested classes s5-9
+A class defined within another class. Four kinds: static nested, inner, local and anonymous.
++ Groups classes used in only one place, and can increase encapsulation
++ More readable and maintainable code
+
+@ snested | Static nested class | sd-nested
+Declared static, so it has no access to the enclosing instance's members. Reached through the class name: `new Car.Gearbox()`.
+~ inner
+
+@ inner | Inner class | sd-nested
+Non-static: it can use the enclosing instance's members, even private ones. Created through an instance: `car.new Engine()`.
+* An engine that is built into one particular car can read that car's speed. A static nested class is only stored in the same garage.
+
+@ qthis | this and Car.this | sd-nested
+Inside an inner class, `this` is the inner object and `Car.this` is the enclosing one.
+
+@ local | Local class | sd-local-anon
+An inner class defined in a block, usually a method. It can use a method's local variables only if they are final or effectively final.
+- Cannot be declared public, protected, private or static
+
+@ anon | Anonymous class | sd-local-anon, sd-nested | Nested classes s17-21
+A class with no name, declared and created at once: `new Interface() { ... }`, even inside a method argument.
+- Potentially one of the most convoluted aspects of Java
+~ lambda, listener
+
+@ enum | Enum | sd-local-anon | Nested classes s22-23
+A type for variables with a specific range of values, such as the days of the week. Enums are not instantiated and are effectively static and final.
++ No need to map between numbers and values, or to check for range errors
+- Cannot be declared inside a method
+~ nested
+! week
+
+@ lambda | Lambda expression | sd-lambda
+A block of code that you can pass around between objects, new in Java 8.
++ Brings aspects of functional programming to Java
+~ runnable
+
+@ single | Single-method interface | sd-lambda
+A lambda can be passed where an interface with a single method is expected, such as `Runnable`.
+
+@ lparts | Arguments, arrow, body | sd-lambda
+The three parts of a lambda: `(arguments) -> {body}`. A body with a single expression needs no curly brackets; a block of statements needs `return` to give a value.
+
+# threads | Threads | Week 2 · Concurrency I–II | threads that share data get in each other's way
+= Making and starting a thread
+: conc
+: thread < conc : in Java, with | nondet < conc : brings
+: extthread < thread : create by | runnable < thread : or better by
+: start < extthread, runnable : begin with | runm < runnable : its code is in
+: interrupt < start : stop with
+= The six states of a thread
+: snew
+: srun < snew : start()
+: [Paused, then back to Runnable] sblock, swait, stimed < srun : may become
+: sterm < ^ : once back and run() ends
+= Pausing and waiting
+: [Thread methods] sleepm, yieldm, joinm
+= Talking through a monitor
+: monitor
+: waitm < monitor : let go and wait
+: notifym < waitm : woken by
+
+@ conc | Concurrency | sd-threads | Concurrency1 s4-9
+Performing multiple processes at the same time, including the potential interaction between them.
++ Programs can interact with other systems and users, and use multi-core systems
+- Nondeterminism and liveness are new things to worry about
+~ live, db.cc
+
+@ nondet | Nondeterminism | sd-race | Concurrency1 s9-10
+With several threads, the order in which tasks run is not fixed, so the result can depend on timing.
+~ race
+
+@ thread | Thread | sd-threads
+A lightweight process. Threads live in a process and share its memory. The OS runs them virtually in parallel on one core, and actually in parallel on several.
+~ srun, race
+
+@ extthread | Extending Thread | sd-threads
+Create a thread by extending the `Thread` class and writing `run()`.
++ Simple to implement
+- Uses up Java's single inheritance
+
+@ runnable | Runnable | sd-threads
+Create a thread by implementing the `Runnable` interface and passing it to `new Thread(r)`.
++ Leaves the class free to extend another class
+! free, leaves
+
+@ start | start() | sd-threads
+Makes a new thread, which then calls `run()`.
+~ snew, runm
+
+@ runm | run() | sd-threads
+Holds the thread's code. Calling `run()` directly is an ordinary method call: it runs on the current thread.
+~ sterm
+! holds
+
+@ interrupt | Stopping a thread | sd-threads | Concurrency1 s14-16
+Use a flag that the thread checks, or `interrupt()`. `stop()`, `suspend()` and `resume()` are deprecated.
+~ volatile
+
+@ snew | New | sd-wait-sleep
+The thread is created but not started: `start()` has not been called yet.
+
+@ srun | Runnable (state) | sd-wait-sleep
+The thread is ready to run or running. The slides split this into Runnable and Running; the exam uses Java's one state.
+~ yieldm
+! split
+
+@ sblock | Blocked | sd-wait-sleep
+The thread is waiting for a monitor lock that another thread holds.
+~ sync, monitor
+
+@ swait | Waiting | sd-wait-sleep
+The thread is waiting indefinitely for another thread to perform an action, for example after `wait()`.
+~ waitm, joinm
+
+@ stimed | Timed Waiting | sd-wait-sleep
+The thread is waiting for a specified period, for example after `sleep()`. The slides call it Sleeping.
+~ sleepm
+
+@ sterm | Terminated | sd-wait-sleep
+The thread has finished execution: its `run()` method has completed. The slides call it Dead.
+~ srun
+
+@ sleepm | sleep() | sd-wait-sleep
+Pauses the current thread for a time. It needs no synchronized block, KEEPS the lock, and is woken early only by an interrupt.
+- Other threads cannot take the locks it holds while it sleeps
+~ waitm
+! cannot, early
+
+@ yieldm | yield() | sd-wait-sleep | Concurrency2 s18
+Moves the running thread back to runnable, to allow other threads to execute.
+
+@ joinm | join() | sd-wait-sleep | Concurrency2 s19-20
+`t.join()` makes the current thread wait for t to finish.
+
+@ monitor | Monitor | sd-wait-sleep | Concurrency2 s9
+Every Java object has one: a lock combined with the set of threads waiting for that lock.
+~ sync
+! combined
+
+@ waitm | wait() | sd-wait-sleep
+Waits for a condition. It must be called in a block synchronized on the monitor object, and it RELEASES the lock.
+* Standing at a shared furnace with nothing smelted yet: `wait()` steps aside so someone else can add fuel; `sleep()` naps in front of it and blocks everybody.
+
+@ notifym | notify() and notifyAll() | sd-wait-sleep
+`notify()` wakes ONE waiting thread, `notifyAll()` wakes all of them. Both must be called from a synchronized method or block.
+! both
+
+# safety | Sharing data safely | Weeks 2–3 · Concurrency I–III | is it right? time to test
+= Race conditions
+: race
+: sync < race : fix with a lock | atomvar < race : fix one variable | confine < race : or do not share
+: lockif < sync : explicit version
+= Atomic or not
+: atomact
+= Liveness
+: live
+: deadlock < live : stuck for ever | starve < live : pushed aside | livelock < live : too polite
+: lorder < deadlock : prevented by
+= Seeing fresh data
+: stale
+: volatile < stale : fixed by
+= Letting objects out
+: publish
+: escape < publish : by mistake
+
+@ race | Race condition | sd-race
+Two or more threads access or change shared data at the same time, so the result depends on timing. `count = count + 2` is read, calculate, write, and another thread can run in between.
+* Two players see one diamond left in a chest and both click: what each one saw is out of date by the time they grab.
+
+@ sync | synchronized | sd-race, sd-wait-sleep | Concurrency1 s27-28
+While one thread runs a synchronized method of an object, other threads calling synchronized methods on the same object wait. A `synchronized(this) { ... }` block protects just a set of statements.
++ The lock is released automatically
+~ db.lock, starve
+! protects
+
+@ atomvar | Atomic variables | sd-visibility
+Classes such as `AtomicInteger` that make single-variable updates atomic. `incrementAndGet()` returns the new value, `getAndIncrement()` the old one.
+- Only for operations on single variables
+~ atomact
+
+@ confine | Thread confinement | sd-visibility | Concurrency3 s14-15
+Data is used by one thread only, so there is nothing to race for.
++ One of the simplest ways to thread-safety
+
+@ lockif | Lock interface | sd-wait-sleep | Concurrency2 s21-22
+An explicit lock, such as `ReentrantLock`, with `lock()` and `unlock()`.
++ Two or more objects can share a lock, and one object can have several
+- You must unlock yourself: do it in `finally`, so it happens even after an exception
+! yourself
+
+@ atomact | Atomic action | sd-race | Concurrency1 s29
+An action that cannot be stopped in the middle: it either happens or it doesn't. Reads and writes are atomic for primitives except `long` and `double`, and for all `volatile` variables.
+~ race, volatile, db.atom
+! doesn
+
+@ live | Liveness | sd-liveness | Concurrency1 s11
+Good things do happen eventually. (Safety means that bad things don't happen.) Deadlock, starvation and livelock are liveness problems.
+
+@ deadlock | Deadlock (threads) | sd-liveness
+Threads each hold a resource and wait forever for the other's.
+~ sync, sblock
+
+@ starve | Starvation | sd-liveness
+A thread can't get regular access to a shared resource, because a greedy thread keeps calling the object's synchronized methods.
+
+@ livelock | Livelock | sd-liveness
+Threads are too busy responding to each other to do work, like two people stepping aside for each other in a corridor.
+~ deadlock
+! aside, stepping
+
+@ lorder | Lock ordering | sd-liveness
+Make every thread that needs several locks take them in the same order. Then no two threads can each hold a lock the other needs.
+
+@ stale | Stale data | sd-visibility | Concurrency3 s3, s10
+A thread reads a value that is no longer up to date, because it does not see another thread's last write.
+! longer
+
+@ volatile | volatile | sd-visibility | Concurrency3 s10-11
+Tells the compiler not to optimise accesses to a variable, so the next read sees the last write.
++ Visibility between threads, for example a stop flag; not as expensive as synchronized
+- Not atomicity: `c++` still loses updates
+
+@ publish | Publishing | sd-visibility
+Making an object available outside its scope: a reference others can find, a non-private method returning it, or passing it to another class.
+~ confine
+
+@ escape | Escape | sd-visibility
+An object is published when it should not have been.
+
+# testing | Testing | Week 3 · Testing | the lowest level has its own tool
+= Levels
+: vmodel
+: [From smallest to largest] unit, integ, system, uat < vmodel : tests in levels
+: vv < ^ : verifying or validating
+= Kinds of testing
+: [Without running, and running] static, dynamic
+: white < ^ : code known | black < ^ : code unknown | grey < ^ : partly known
+= How much is tested?
+: coverage
+: [Coverage types] mcov, scov, dcov, pcov < coverage : measured by
+= Where bugs hide
+: edge
+: corner < edge : several at once
+: limits < corner : even so
+
+@ vmodel | V-model | sd-vmodel | Testing s4-14
+Each phase on the left of the V writes the test plan for its partner on the right, for example detailed design and unit testing.
++ Highly structured, simple to understand and easy to manage
++ Works well where all requirements are understood
+- Hard to go back once testing; unsuitable for changing requirements
+- No working software until late
+
+@ unit | Unit testing | sd-vmodel | Testing s9
+Tests individual blocks of code. Its partner on the V is detailed design.
+~ junit
+
+@ integ | Integration testing | sd-vmodel | Testing s10
+Tests components together, to find unexpected behaviour when they are combined.
+! combined, find
+
+@ system | System testing | sd-vmodel | Testing s11
+Tests the entire system as a whole, and checks that it does not impair other applications.
+
+@ uat | User acceptance testing | sd-vmodel | Testing s12
+UAT checks whether the system meets the user's requirements. Users write its plans during requirements analysis.
+
+@ vv | Verification and validation | sd-vmodel | Testing s12
+System verification checks the system against the requirements; system validation checks it against the concept of operations. User acceptance testing is a validation activity.
+! against
+
+@ static | Static testing | sd-testing-kinds
+Assesses documents, with reviews and walkthroughs. Nothing is run.
+~ dynamic, sec.statican
+
+@ dynamic | Dynamic testing | sd-testing-kinds
+Testing that involves executing the program code.
+~ sec.dast
+
+@ white | White box testing | sd-testing-kinds
+The internals of the program are known, so it can test explicit paths.
++ Tests can cover many paths through the program
+- Knowing the code can lead to bias in test design
+~ coverage, sec.wbox
+
+@ black | Black box testing | sd-testing-kinds | Testing s15-16
+Concerned only with functionality or the specification, not with the code.
++ No programmer bias, so more likely to give tests not expected by the programmer
+- Likely to test only a small number of paths
+~ sec.bbox
+
+@ grey | Grey box testing | sd-testing-kinds
+Knows the required functionality and some implementation concepts or data stores, but the code base is not exposed.
+~ sec.gbox
+
+@ coverage | Code coverage | sd-testing-kinds | Testing s19-20
+A measure of how much of your code has been tested.
+- Some measures are simply infeasible to cover completely
+
+@ mcov | Method coverage | sd-testing-kinds
+Has each method had a test written and run on it?
+
+@ scov | Statement coverage | sd-testing-kinds
+Has each line of code been processed by at least one test?
+
+@ dcov | Decision coverage | sd-testing-kinds
+Has every decision edge (if/else) been traversed?
+
+@ pcov | Predicate coverage | sd-testing-kinds
+Has every condition been tested both true and false?
+~ dcov
+
+@ edge | Edge case | sd-testing-kinds
+A variable takes its maximum or minimum possible value.
+~ bicep
+
+@ corner | Corner case | sd-testing-kinds
+Many variables are at their extremes at once.
+- Usually the most difficult bugs, because they are rare and hard to repeat
+
+@ limits | Limits of testing | sd-testing-kinds
+There are too many possible inputs, and too many possible paths through the system, to test every one.
+
+# junit | Unit testing with JUnit | Week 4 · JUnit, Test Suites | keep every version of code and tests
+= Writing a test
+: bicep
+: junit < bicep : written in
+: annot < junit : set up with | assertion < junit : check with
+: invariant < assertion : always check
+= Making tests good
+: goodtest
+: mock < goodtest : stand-ins | suite < goodtest : in batches | tdd < goodtest : before the code
+: category < suite : pick some
+
+@ bicep | Right-BICEP | sd-junit
+What to test: are the results Right, Boundary conditions, Inverse relationships, Cross-check by other means, force Error conditions, Performance within bounds.
+
+@ junit | JUnit 4 | sd-junit | JUnit s4-19
+A framework for unit tests in Java. A test method is marked with `@Test`.
++ Unit tests reduce the time spent on debugging, and show the code's intended use
+~ unit
+! marked
+
+@ annot | JUnit annotations | sd-junit
+`@BeforeClass` and `@AfterClass` run once around the whole class; `@Before` and `@After` run around each test.
+
+@ assertion | Assertion | sd-junit | JUnit s14-18
+Checks the actual result against the expected one. `assertEquals(expected, actual)` compares values, with a tolerance for floats; `assertSame` checks it is the same object.
+
+@ invariant | Invariant | sd-mock-tdd
+An assertion about a class or object that should not change, such as an array index being at least 0 and less than the array length.
+! being
+
+@ goodtest | Properties of good tests | sd-junit
+Automatic, thorough, repeatable, independent and professional.
+~ bicep, junit
+
+@ mock | Mock object | sd-mock-tdd | Test Suites s3-4
+A cheap placeholder that implements the same interface as the real object. Use it when the real one is non-deterministic, difficult to set up, slow, has a user interface or does not exist yet.
++ Predictable, so you can test the method you need
+~ toiface
+
+@ suite | Test suite | sd-mock-tdd
+Groups multiple test classes to run as a single batch, or a specific subset of tests.
+
+@ category | Test categories | sd-mock-tdd
+Mark tests with interfaces such as `FastTests` and `SlowTests`, so a suite runs only the tests in that category.
+
+@ tdd | Test-driven development | sd-mock-tdd
+TDD: write a test, check it fails, write code, run all tests, clean up, repeat.
++ Helps design, and shows the code from the user's perspective
+
+# vc | Version control | Week 5 · Version control | programs also wait for things to happen
+= Repositories
+: vc
+: repo < vc : keeps files in a
+: central < repo : one | distrib < repo : many
+: pushpull < distrib : share with
+= Lines of development
+: trunk
+: branch < trunk : side line | fork < trunk : separate line | tag < trunk : named point
+: merge < branch : bring back with
+= Two people, one file
+: vlock
+: strict < vlock : one at a time | optim < vlock : all at once
+
+@ vc | Version control | sd-vcs
+Records changes over time, so you can recall specific versions later. Store sources, build scripts and documents, not generated files.
++ A project-wide undo, and a record of who changed what
++ Several developers can work on one code base in a controlled way
++ Supports multiple releases at once
+
+@ repo | Repository | sd-vcs | VC s6-8
+The place that stores all your project's files and every version that has ever been checked in.
+
+@ central | Centralised version control | sd-vcs
+One central repository, and everybody commits to it.
++ As soon as you commit, others can see your changes
+- Some systems need constant network communication
+~ distrib
+
+@ distrib | Distributed version control | sd-vcs | VC s4-10
+Many repositories, as with Git. Developers push their changes and pull updates.
++ Some allow local changes offline, to resynchronise later
+
+@ pushpull | Push and pull | sd-vcs
+In a distributed system, push sends your changes to another repository and pull gets the updates.
+! sends
+
+@ trunk | Trunk | sd-vcs | VC s13
+The main code base that the developers are working on.
+
+@ branch | Branch | sd-vcs | VC s13-16
+A line with its own history, which tracks its changes independently.
++ A release can stay stable without freezing other development
+! stable, stay
+
+@ fork | Fork | sd-vcs
+An independent line of development, historically by a separate team.
+~ branch
+
+@ tag | Revision tag | sd-vcs | VC s12
+Text for a particularly important revision, such as a release.
++ Easier to remember and more informative than version numbers
+
+@ merge | Merge | sd-vcs | VC s16-19
+Brings the changes made in a branch back to the trunk.
++ Bugs fixed in a release can also be fixed in the trunk
+- Binary files cannot be merged automatically
+~ optim
+! cannot
+
+@ vlock | Locking files | sd-vcs | VC s17-19
+What a version control system does when two people want to change the same file at the same time.
+~ repo, db.lock
+
+@ strict | Strict locking | sd-vcs
+Only one person can edit a file at a time.
+~ db.pess
+
+@ optim | Optimistic locking | sd-vcs | VC s17-18
+All files can be changed, but if the file changed in the repository you must update before committing.
+- The system leaves it to you to sort out the differences
+~ db.occ
+
+# events | Events and listeners | Week 5 · Events | good designs have names
+: polling | eventdr
+: deleg < eventdr : in Java
+: esource < deleg : who fires | eventobj < deleg : what happened | listener < deleg : who hears
+
+@ polling | Polling | sd-events
+Keeps checking whether the event has happened.
++ Easy to implement
+- Wasteful of resources
+~ eventdr
+! whether
+
+@ eventdr | Event-driven programming | sd-events
+Releases its resources until it is notified that the event has happened.
++ Much better use of resources
+- More complex to write
+* Polling is walking to the farm every minute to see if the wheat has grown. Event-driven is an observer block that rings a bell.
+
+@ deleg | Delegation model | sd-events | Events s9
+Java's event model: events are only distributed to objects that have registered to listen for them.
+
+@ esource | Event source | sd-events
+The object that generates the event and registers the listeners: `public void addXListener(XListener l)`.
+
+@ eventobj | Event object | sd-events
+Holds the state change, and which object was the source. Named `XEvent` by convention.
+~ esource
+
+@ listener | Listener | sd-events
+An object that is notified of an event. It must be registered with the source and have methods to handle the event: `public void specificEvent(XEvent e)`.
+~ esource
+
+# create | Creating objects with patterns | Week 7 · Design Patterns I–II | wrapping and requesting have patterns too
+= What patterns rest on
+: pattern
+: [Design principles] vary, toiface, compose, openclosed, depinv < pattern : follow
+= Creational patterns
+: creational
+: factory < creational : one object | absfactory < creational : a family | builder < creational : step by step
+= Roles in the Factory pattern
+: [Who does what] creator, ccreator, fproduct, cproduct
+= Roles in the Builder pattern
+: [Who does what] director, bbuilder, cbuilder, bproduct
+= Exactly one object
+: singleton
+: eager < singleton : made at loading | lazy < singleton : made when needed
+: dcl < lazy : safe for threads with
+
+@ pattern | Design pattern | sd-patterns | Design Patterns1 s3-6
+A general, reusable solution to a problem that keeps coming up in software development.
++ Reuses the experience of others, not code
+~ creational, structural, behavioural
+
+@ vary | Encapsulate what varies | sd-patterns
+Separate the parts of your application that vary from what stays the same.
+~ encap
+
+@ toiface | Program to an interface | sd-patterns
+Program to an interface, not an implementation.
+~ factory
+
+@ compose | Composition over inheritance | sd-patterns
+Favour object composition over class inheritance.
+~ decorator, absfactory
+
+@ openclosed | Open-closed principle | sd-patterns
+Classes should be open for extension but closed for modification.
+~ decorator
+
+@ depinv | Dependency inversion | sd-patterns
+Depend upon abstractions, not upon concrete classes.
+~ toiface
+
+@ creational | Creational patterns | sd-patterns
+Deal with object creation: Factory, Abstract Factory, Singleton, Prototype and Builder.
+~ singleton
+
+@ factory | Factory pattern | sd-factory, sd-builder-singleton | Design Patterns1 s14-25
+Defines an interface for creating an object, but lets subclasses decide which class to instantiate. It uses inheritance and gives one complete object in one shot.
+~ creator, ccreator, fproduct, cproduct
+
+@ absfactory | Abstract Factory | sd-factory
+An interface for creating families of related objects without naming their concrete classes. It uses composition.
+~ factory
+
+@ builder | Builder pattern | sd-builder-singleton | Design Patterns2 s3-13
+Separates the construction of a complex object from its representation, and builds it step by step.
++ Encapsulates the way the object is constructed, in a multistep process
++ Hides the internal representation of the product from the client
+~ factory, director, bbuilder, cbuilder, bproduct
+
+@ creator | Creator | sd-factory
+The abstract class (`PizzaShop`) whose abstract factory method (`createPizza`) creates the product.
+
+@ ccreator | ConcreteCreator | sd-factory
+A subclass (`RomePizzaShop`) that implements the factory method and decides which product to make.
+~ creator
+
+@ fproduct | Product (Factory) | sd-factory
+The abstract type of what is made (`Pizza`).
+
+@ cproduct | ConcreteProduct | sd-factory
+The actual class that gets made.
+~ fproduct
+
+@ director | Director | sd-builder-singleton
+Takes responsibility for the construction process, but delegates the creation and assembly to the Builder (the `Waiter`).
+
+@ bbuilder | Builder (role) | sd-builder-singleton
+Specifies the interface for creating the parts of the Product.
+~ director
+
+@ cbuilder | ConcreteBuilder | sd-builder-singleton
+Creates and assembles the parts through the Builder interface (`SpicyPizzaBuilder`).
+~ bbuilder
+
+@ bproduct | Product (Builder) | sd-builder-singleton
+The complex object that is created, made of multiple parts (`Pizza`).
+~ cbuilder
+
+@ singleton | Singleton | sd-builder-singleton | Design Patterns2 s14-19
+Ensures that a class has only one instance, with a global access point: a private static instance, a private constructor and a public static `getInstance()`.
+- The object may be resource hungry and not always used, so there is a cost
+* The Ender Dragon: the world keeps exactly one, and everybody who enters the End meets the same one.
+
+@ eager | Eager initialisation | sd-builder-singleton | Design Patterns2 s16
+The instance is created at the time of class loading.
+- It is created even if it is never used
+! never
+
+@ lazy | Lazy initialisation | sd-builder-singleton | Design Patterns2 s17-18
+The instance is created only when `getInstance()` is called for the first time.
++ Created only when needed
+- Two threads can both create an instance, unless `getInstance()` is synchronized
+~ race
+! unless
+
+@ dcl | Double-checked locking | sd-builder-singleton | Design Patterns2 s19
+Check for null, then enter a synchronized block and check again before creating the instance.
++ Avoids the overhead of synchronized every time
+~ sync
+! enter
+
+# decorate | Decorator and Command | Week 8 · Design Patterns III | code can also vary by type
+= Structural patterns
+: structural
+: decorator < structural : for example
+: [Roles in the Decorator] component, ccomponent, deco, cdeco < decorator : played by
+= Behavioural patterns
+: behavioural
+: command < behavioural : for example
+: [Roles in the Command] cclient, invoker, icommand, ccommand, receiver < command : played by
+
+@ structural | Structural patterns | sd-patterns
+Deal with the composition of classes and objects: Adapter, Bridge, Composite, Decorator, Facade, Flyweight and Proxy.
+
+@ behavioural | Behavioural patterns | sd-patterns
+Deal with the interaction between objects: Chain of Responsibility, Command, Iterator, Observer, Strategy and more.
+! more
+
+@ decorator | Decorator pattern | sd-decorator-command | Design Patterns3 s3-16
+Attaches responsibilities to an object dynamically, by wrapping it in one or more objects with the same supertype.
++ A flexible alternative to subclassing, at runtime
+- Takes time and effort, and introduces new levels of abstraction
+* Enchanting a sword: it is still a sword, with Sharpness wrapped around it, and you can add Looting on top.
+
+@ component | Component | sd-decorator-command
+The supertype that everything shares (`Beverage`).
+
+@ ccomponent | ConcreteComponent | sd-decorator-command
+The object being wrapped (`HouseBlend`, `DarkRoast`).
+
+@ deco | Decorator (role) | sd-decorator-command
+The abstract wrapper, with the same supertype, that holds a component (`CondimentDecorator`).
+
+@ cdeco | ConcreteDecorator | sd-decorator-command
+Adds its own behaviour and delegates the rest to the wrapped object (`Mocha`, `Whip`).
+
+@ command | Command pattern | sd-decorator-command | Design Patterns3 s17-19
+Encapsulates a request as an object.
++ Requests can be queued or logged, and operations can be undone
+! logged, undone
+
+@ cclient | Client (Command) | sd-decorator-command
+Sets up the command and binds a Receiver to a ConcreteCommand.
+
+@ invoker | Invoker | sd-decorator-command
+Holds a command and asks it to carry out a request by calling `execute()`.
+
+@ icommand | Command (role) | sd-decorator-command
+Declares the interface for all commands, so they are interchangeable.
+
+@ ccommand | ConcreteCommand | sd-decorator-command
+Defines the binding between an action and a Receiver.
+
+@ receiver | Receiver | sd-decorator-command
+Performs the work required to carry out the request.
+
+# generics | Generics | Week 8 · Generics | the biggest user of generics
+= Writing generic code
+: generic
+: tparam < generic : with a | gmethod < generic : also for
+: bounded < tparam : limit it | wildcard < tparam : leave it open | diamond < gmethod : let Java infer
+= What is left at run time
+: erasure
+: rawtype < erasure : leaves the | nonreif < erasure : makes types
+: heappol < rawtype, nonreif : can lead to
+
+@ generic | Java generics | sd-generics
+Let code be written for types that are specified later. Added in Java 5.
++ Finds more bugs at compile time
++ Removes casts, and allows reuse with different inputs
+~ coll, erasure
+
+@ tparam | Type parameter | sd-generics | Generics s7-8
+The type variable in `Container<T>`, by convention a single uppercase letter. The type argument (`Double`) takes its place when you use the class.
+
+@ gmethod | Generic method | sd-generics
+A method with its own type parameter, after the modifiers and before the return type: `public static <S> void m(S s)`.
+
+@ bounded | Bounded type | sd-generics
+An upper bound uses `extends`: `<S extends Number>` means Number or a subtype of it. A lower bound uses `super`.
+
+@ wildcard | Wildcard | sd-generics
+The `?` in `Container<? extends Number>`. `Container<Double>` is a subtype of that, but it is not a subtype of `Container<Number>`.
+~ bounded
+* A chest labelled "swords only" is not a kind of chest labelled "any item": you could not put bread in it.
+
+@ diamond | Diamond | sd-generics | Generics s12
+The empty chevrons in `new Container<>()`: the type is inferred from the declaration.
+~ rawtype
+
+@ erasure | Type erasure | sd-generics | Generics s15-17
+The compiler removes generic type information at compile time, leaving the raw type.
++ Keeps old code compatible with newer Java versions
+- The type information is not available at run time
+! compatible, newer
+
+@ rawtype | Raw type | sd-generics
+The generic class name minus its type arguments: `Spoon` for `Spoon<Gold>`.
+- Mixing raw types with generic types in new code gives unchecked warnings
+
+@ nonreif | Non-reifiable type | sd-generics
+A type that is not completely available at runtime, because of erasure.
+
+@ heappol | Heap pollution | sd-generics
+A variable of a parameterised type refers to an instance that is not of that type.
+- The compiler only warns; the code still compiles
+
+# coll | Collections | Week 9 · Collections | Java can also look inside its own classes
+= The interfaces
+: coll
+: iset < coll : no duplicates | ilist < coll : in order | iqueue < coll : waiting in line
+: bulk < iset : set maths | iterator < ilist : walk with | deque < iqueue : both ends
+= Set implementations
+: [Same rule, different order] hashset, treeset, linkedset
+= List implementations
+: [Same rule, different storage] arraylist, linkedlist
+= Not a Collection
+: imap
+: mapimpl < imap : implemented by
+
+@ coll | Collection | sd-collections | Collections s3-6
+A group of objects known as elements, and the root interface that Set, List and Queue extend.
++ Unlike an array, its length is not fixed
+~ imap
+! unlike
+
+@ iset | Set | sd-collections | Collections s7
+A collection that contains no duplicate elements. Two sets are equal if they contain the same elements.
+~ hashset, treeset, linkedset
+
+@ ilist | List | sd-collections
+An ordered collection that may contain duplicate elements.
+~ arraylist, linkedlist
+
+@ iqueue | Queue | sd-collections
+Elements stored for processing, mostly first-in-first-out (FIFO). When it is empty, `poll` and `peek` return null, while `remove` and `element` throw an exception.
+
+@ bulk | Bulk operations | sd-collections
+Set maths in one call: `containsAll` is the subset test, `addAll` is union, `retainAll` is intersection and `removeAll` is difference.
+~ db.union, db.intersect, db.differ
+! maths
+
+@ iterator | Iterator | sd-collections | Collections s5-6, s11
+Walks through a collection with `hasNext()` and `next()`. Use one if you want to safely remove elements while iterating.
+~ coll
+! walks
+
+@ deque | Deque | sd-collections | Collections s16
+A double-ended queue: insertions and deletions can occur at either end.
+
+@ hashset | HashSet | sd-collections
+A Set with a hash table behind it.
++ The fastest Set
+- No order guarantees
+~ mapimpl
+
+@ treeset | TreeSet | sd-collections | Collections s8
+A Set whose contents are ordered by value, stored in a red-black tree.
+- Slower than HashSet
+~ hashset
+
+@ linkedset | LinkedHashSet | sd-collections
+A Set that keeps insertion order.
+~ hashset
+
+@ arraylist | ArrayList | sd-collections
+A List that uses a dynamically resizing array.
++ Typically the fastest List
+
+@ linkedlist | LinkedList | sd-collections | Collections s12
+A List stored as a doubly linked list.
++ Better performing in certain cases
+~ arraylist
+
+@ imap | Map | sd-collections
+A group of objects where each key maps to at most one value: `Map<K, V>`.
+~ db.keyvalue
+
+@ mapimpl | HashMap, TreeMap, LinkedHashMap | sd-collections | Collections s18
+The Map implementations. They perform like the Set implementations with similar names.
+
+# reflect | Reflection | Week 9 · Reflection | next, talk to other machines
+= Looking inside a class
+: reflection
+: rclass < reflection : starts from
+: getfields < rclass : public, inherited too | getdecl < rclass : all, not inherited
+: setacc < getdecl : open private ones
+= Making an object without new
+: newinst
+
+@ reflection | Reflection | sd-reflection | Reflection s2-3, s15
+Lets code examine a class at runtime, change fields, invoke methods and construct objects.
++ Works on objects your code has never seen before; used by debuggers and tests
+- Slower, needs a runtime permission, and can have unexpected side-effects
+! works
+
+@ rclass | The Class object | sd-reflection
+The entry point for reflection. Get it with `obj.getClass()`, `Type.class` or `Class.forName(...)`.
+! get
+
+@ getfields | getFields() | sd-reflection
+Returns the public fields, including inherited ones.
+~ getdecl
+
+@ getdecl | getDeclaredFields() | sd-reflection
+Returns all fields of any access level, but not inherited ones.
+
+@ newinst | newInstance() | sd-reflection
+`Constructor.newInstance()` can call any constructor, sometimes even private ones. `Class.newInstance()` can call only the visible no-argument one.
+~ rclass, singleton
+
+@ setacc | setAccessible() | sd-reflection | Reflection s10-11
+`setAccessible(true)` deactivates the normal access check, so code can reach a private field.
+- Gives access that Java would otherwise disallow; a security manager may block it
+~ encap
+! block, check, reach
+
+# sockets | Sockets | Week 10 · Sockets | or call the other machine's methods directly
+: port
+: socket < port : bound to a
+: tcp < socket : connected | udp < socket : not connected
+: handshake < tcp : starts with | ssocket < tcp : server side | datagram < udp : sends
+
+@ port | Port | sd-sockets | Sockets s7
+A 16-bit number that lets a computer send data to the right application on a machine. 0-1023 are well known.
+
+@ socket | Socket | sd-sockets | Sockets s8-9
+An endpoint for communication, bound to a port. Open a socket, open its streams, read and write following the server's protocol, close the streams, close the socket.
+~ rmi
+
+@ tcp | TCP | sd-sockets | Sockets s5-6, s15
+Transmission Control Protocol: sets up a link between two machines, like a telephone call.
++ Guarantees the order of data, and retransmits on error
+- More overhead than UDP
+~ udp, ltrans
+! more
+
+@ udp | UDP | sd-sockets | Sockets s6, s15
+User Datagram Protocol: sends independent packets with no link, like the postal service.
++ Less error-checking and ordering overhead
+- Guarantees neither order nor delivery
+! less
+
+@ handshake | Three-way handshake | sd-sockets | Sockets s5
+How TCP establishes the link between two machines, before any data is sent.
+
+@ ssocket | ServerSocket | sd-sockets | Sockets s7-8
+The server's TCP socket. When it accepts a connection the server gets a new socket, so it can continue listening on the original one for other clients.
+~ port
+
+@ datagram | Datagram | sd-sockets | Sockets s6-7, s15
+An independent, self-contained packet of data. Java sends it through a `DatagramSocket`, which uses UDP.
+! through
+
+# rmi | Remote Method Invocation | Weeks 10–11 · RMI I–II |
+= The players
+: rmi
+: rserver < rmi : one side
+: registry < rserver : binds a name in
+: rclient < registry : looks the name up
+= Writing a remote object
+: riface
+: rexc < riface : its methods throw | rpass < riface : arguments travel
+= The four layers, top to bottom
+: lapp
+: lstub < lapp : calls go to
+: lref < lstub : passed to
+: ltrans < lref : sent by
+= Loading classes
+: dynload
+: cloader < dynload : done by a
+: [Three loaders, in this order] boot, extl, sysl < cloader : at start-up
+
+@ rmi | RMI | sd-rmi | RMI s2-6; RMI2 s9
+Remote Method Invocation: lets an object in one JVM (Java Virtual Machine) call methods on an object in another.
++ To the programmer it looks like a simple method call
+- Calls can fail in more ways, so clients must deal with additional exceptions
+~ riface, lapp, rexc
+! fail
+
+@ rserver | RMI server | sd-rmi
+Makes remote objects and their references available, binds their names, and waits for clients.
+
+@ registry | RMI registry | sd-rmi
+Maps names to remote objects: the server binds a name, and the client looks it up.
+
+@ rclient | RMI client | sd-rmi
+Looks up the remote object by its name, gets a reference and invokes methods on it.
+
+@ riface | Remote interface | sd-rmi
+Extends `java.rmi.Remote` and defines the methods that a client can call remotely.
+~ toiface
+
+@ rexc | RemoteException | sd-rmi
+Every method of a remote interface must declare that it throws `RemoteException`.
+
+@ rpass | By reference, by copy | sd-rmi2
+Remote objects are passed by reference. Non-remote arguments and results are passed by copy.
+
+@ lapp | Application layer | sd-rmi2
+The top layer: the client program and the server program themselves.
+
+@ lstub | Stub & skeleton layer | sd-rmi2
+Intercepts the method calls made by the client and redirects them to the remote service. The stub implements the same remote interfaces as the remote object.
+~ riface
+
+@ lref | Remote reference layer | sd-rmi2
+Understands how to interpret and manage the references that clients hold to remote objects.
+! hold
+
+@ ltrans | Transport layer | sd-rmi2
+Based on TCP/IP connections between machines in a network.
+
+@ dynload | Dynamic code loading | sd-rmi2 | RMI2 s2
+RMI can download class definitions at runtime, along with the object reference.
++ New types and behaviours can be added to a running program
+~ rmi
+
+@ cloader | Class loader | sd-rmi2 | RMI2 s3-5
+Loads every Java class that a JVM uses. You can also write your own.
+
+@ boot | Bootstrap class loader | sd-rmi2
+First: loads the core Java libraries, and is part of the JVM itself.
+! first
+
+@ extl | Extensions class loader | sd-rmi2
+Second: loads from the system-wide, platform-specific extension directory.
+! second
+
+@ sysl | System class loader | sd-rmi2
+Third: loads from the current directory and the CLASSPATH environment variable.
+! third

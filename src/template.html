@@ -340,6 +340,74 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
   font:700 13px/18px var(--sans);text-align:center}
 .setrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .setrow .btn{min-height:48px;font-size:15px}
+/* ---------- bottom bar: Quiz / Knowledge (home and Knowledge screens only) ---------- */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--rule);
+  padding-bottom:env(safe-area-inset-bottom)}
+.nav .wrap{display:grid;grid-template-columns:1fr 1fr}
+.nav button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border:0;background:transparent;
+  font-weight:600;font-size:15px;color:var(--ink-2);cursor:pointer;border-top:3px solid transparent}
+.nav button svg{width:22px;height:22px}
+.nav button[aria-current=page]{color:var(--accent);border-top-color:var(--accent)}
+/* ---------- Knowledge: a keyword flowchart per module (data: src/kw/) ---------- */
+.ksearch{width:100%;min-height:48px;margin:12px 0 0;padding:0 14px;border-radius:12px;border:1px solid var(--rule);
+  background:var(--card);color:inherit;font:16px/1.4 var(--sans)}
+.kbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 2px 6px;font-size:14px;color:var(--ink-3)}
+.kbar .iconbtn{color:var(--accent);font-weight:600}
+.ktopic{background:var(--card);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow)}
+.kt{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;border:0;background:transparent;text-align:left;cursor:pointer;border-radius:14px}
+.kt .mi{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;
+  justify-content:center;font:700 15px/1 var(--sans)}
+.kt .mt{flex:1;min-width:0}
+.kt b{display:block;font-size:17px;font-weight:600;line-height:1.25}
+.kt small{display:block;font-size:13px;color:var(--ink-2)}
+.kt .chev{flex:none;color:var(--ink-3);transition:transform .18s}
+.kt[aria-expanded=true] .chev{transform:rotate(90deg)}
+.kjoin{display:flex;flex-direction:column;align-items:center;font:italic 14px/1.3 var(--serif);color:var(--ink-2);text-align:center}
+.kjoin i{display:block;width:2px;height:12px;background:var(--ink-3)}
+.kjoin i.a{position:relative;height:14px;margin-bottom:2px}
+.kjoin i.a::after{content:"";position:absolute;left:-4px;bottom:-2px;border:5px solid transparent;border-top:7px solid var(--ink-3);border-bottom:0}
+.kjoin span{padding:3px 12px}
+.kparts{padding:0 10px 14px}
+.kpart{position:relative;padding-top:4px}
+.kpart+.kpart{margin-top:22px}
+.kph{font:600 12px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-align:center;margin:10px 0 10px}
+.kedges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.kedges path.ke{fill:none;stroke:var(--ink-3);stroke-width:1.6}
+.krow{position:relative;display:grid;justify-content:center;column-gap:8px}
+.krel{align-self:end;justify-self:center;max-width:100%;margin-bottom:13px;padding:0 4px;background:var(--card);
+  font:italic 12.5px/1.2 var(--sans);color:var(--ink-2);text-align:center;overflow-wrap:break-word}
+.kn{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:48px;padding:7px 5px;border-radius:10px;cursor:pointer;
+  border:1.5px solid var(--accent);background:var(--accent-soft);color:var(--ink);font:600 14px/1.25 var(--sans);text-align:center}
+.kn:active{filter:brightness(.94)}
+.kn.hit{background:var(--accent);color:var(--accent-ink)}
+.kbox{border:1.5px dashed var(--ink-3);border-radius:12px;padding:8px;background:var(--card)}
+.kbox .kbt{font:600 12px/1.3 var(--sans);color:var(--ink-2);text-align:center;margin:0 0 8px}
+.kbox .kbn{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.kbox .kn{width:auto;padding:7px 11px}
+.khit{display:block;width:100%;min-height:56px;padding:10px 12px;margin:0 0 8px;text-align:left;cursor:pointer;background:var(--card);
+  border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow)}
+.khit b{display:block;font-size:16px;font-weight:600}
+.khit span{display:block;font-size:14px;line-height:1.4;color:var(--ink-2)}
+.khit small{font-size:12px;color:var(--ink-3)}
+#k-hits{margin-top:12px}
+.kdtop{display:flex;align-items:center;gap:8px;min-height:48px}
+.kdtop .chip{flex:0 1 auto;line-height:1.3}
+.kdtop .iconbtn:last-child{margin-left:auto}
+#k-sheet h2{overflow-wrap:break-word}
+#k-sheet .in code{background:var(--code-bg);color:var(--code-ink);padding:.06em .3em;border-radius:4px;overflow-wrap:anywhere}
+.kdlike{margin:0 0 14px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;
+  font-size:15px;line-height:1.5}
+.kdlike b{display:block;font-size:13px}
+.kdpc{border:1px solid var(--rule);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.kdpc ul{list-style:none;margin:0;padding:0}
+.kdpc li{position:relative;padding:3px 0 3px 24px;font-size:16px;line-height:1.45}
+.kdpc li::before{position:absolute;left:3px;font-weight:700}
+.kdpc.pro{border-color:var(--ok-line);background:var(--ok-bg)} .kdpc.pro .lbl,.kdpc.pro li::before{color:var(--ok)} .kdpc.pro li::before{content:"+"}
+.kdpc.con{border-color:var(--bad-line);background:var(--bad-bg)} .kdpc.con .lbl,.kdpc.con li::before{color:var(--bad)} .kdpc.con li::before{content:"\2212"}
+.kdtags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.kdtags button{min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--card);color:var(--accent);
+  font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;text-align:left}
+.kdtags small{font-weight:500;font-size:12px;color:var(--ink-3);margin-left:6px}
 @media (min-width:600px){ body{font-size:19px} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;scroll-behavior:auto!important} }
 </style>
@@ -413,6 +481,23 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
   </div>
 </section>
 
+<!-- ================= KNOWLEDGE ================= -->
+<section class="screen" id="s-know" aria-labelledby="know-title">
+  <header class="top"><div class="wrap">
+    <h1 id="know-title">Knowledge<span class="sub">Keyword flowcharts</span></h1>
+  </div></header>
+  <div class="wrap">
+    <div class="papers three" role="tablist" aria-label="Choose a module" id="k-mods"></div>
+    <input class="ksearch" id="k-search" type="search" placeholder="Search all keywords" aria-label="Search all keywords" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <div id="k-hits" role="region" aria-label="Search results" hidden></div>
+    <div id="k-chart">
+      <div class="kbar"><span id="k-count"></span><button class="iconbtn" id="k-all" type="button">Open all</button></div>
+      <div id="k-map"></div>
+    </div>
+    <p class="foot">Tap a topic to open its flowchart, then a keyword to read about it.</p>
+  </div>
+</section>
+
 <!-- ================= QUIZ ================= -->
 <section class="screen" id="s-quiz" aria-label="Question">
   <header class="top"><div class="wrap">
@@ -468,6 +553,30 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
     <textarea class="fallback" id="copy-fallback" readonly hidden aria-label="Results text"></textarea>
   </div>
 </section>
+
+<!-- ================= BOTTOM BAR, KEYWORD DETAIL ================= -->
+<nav class="nav" id="nav" aria-label="Pages"><div class="wrap">
+  <button type="button" id="nav-quiz" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Quiz</button>
+  <button type="button" id="nav-know"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="5" rx="1"/><rect x="2" y="16" width="8" height="5" rx="1"/><rect x="14" y="16" width="8" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg>Knowledge</button>
+</div></nav>
+<div class="sheet" id="k-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="kd-name">
+  <div class="in">
+    <div class="kdtop">
+      <button class="iconbtn undo" id="kd-back" type="button" hidden aria-label="Back to the last keyword"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
+      <span class="chip" id="kd-chip"></span>
+      <button class="iconbtn" id="kd-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <h2 id="kd-name"></h2>
+    <p class="explain" id="kd-what"></p>
+    <div class="kdpc pro" id="kd-pros" hidden></div>
+    <div class="kdpc con" id="kd-cons" hidden></div>
+    <p class="kdlike" id="kd-like" hidden></p>
+    <div class="lbl">Relates to</div>
+    <div class="kdtags" id="kd-tags"></div>
+    <p class="ksrc" id="kd-src"></p>
+    <button class="btn ghost" id="kd-show" type="button">Show in the flowchart</button>
+  </div>
+</div>
 
 <!-- ================= SETTINGS ================= -->
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="set-title">
@@ -830,7 +939,9 @@ function startExam(){
   show("s-quiz"); renderQ();
 }
 function show(id){
-  ["s-home","s-quiz","s-end"].forEach(function(s){$(s).classList.toggle("on",s===id);});
+  ["s-home","s-quiz","s-end","s-know"].forEach(function(s){$(s).classList.toggle("on",s===id);});
+  $("nav").hidden=id!=="s-home"&&id!=="s-know";
+  [["nav-quiz","s-home"],["nav-know","s-know"]].forEach(function(n){ if(n[1]===id) $(n[0]).setAttribute("aria-current","page"); else $(n[0]).removeAttribute("aria-current"); });
   window.scrollTo(0,0);
 }
 
@@ -1338,6 +1449,125 @@ function renderSet(p,pend){   // the My-weeks picker: one toggle per unit, then 
 }
 function changeSet(){ save(); BANK=setItems(PAPER); renderHome(); }
 
+/* ---------- Knowledge: a keyword flowchart per module, and one detail sheet per keyword ---------- */
+// DATA.kw = {mods:[{id,label,short,topics:[{id,title,sub,then,parts:[{title,rows:[{n:[ids],l:[labels],box}],edges:[[row,from,to]]}]}]}],
+//            words:{id:{n:name,m:module,t:topic,w:meaning,p:pros,c:cons,r:related ids,s:slides,u:url,h:site,l:picture it}}}
+// An edge [r,i,j] goes from item i of row r-1 to item j of row r; -1 is the row's box. It reads and writes no progress.
+var KW=DATA.kw, KMOD=null, KFROM=null, KOPEN={}, KSTACK=[], KCUR=null, kAfter=null;
+KW.mods.forEach(function(m){ KOPEN[m.topics[0].id]=true; });
+try{ history.scrollRestoration="manual"; }catch(e){}   // else Back undoes the scroll of "Show in the flowchart"
+function kMod(){ return KW.mods.filter(function(m){return m.id===KMOD;})[0]; }
+function openKnow(){
+  if(!KMOD||KFROM!==COURSE){ KFROM=COURSE; if(KW.mods.some(function(m){return m.id===COURSE;})) KMOD=COURSE; else KMOD=KMOD||KW.mods[0].id; }
+  try{ history.pushState({s:"know"},""); }catch(e){}
+  show("s-know"); renderKnow();
+}
+function back(s,direct){   // leave a layer through the browser's history, so the phone's Back button stays in step
+  if(history.state&&history.state.s===s) history.back(); else direct();
+}
+function renderKnow(){
+  var m=kMod();
+  $("k-mods").innerHTML=tabsHTML(KW.mods,KMOD,"k-m-");
+  $("k-mods").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ KMOD=b.id.slice(4); kClear(); renderKnow(); }; });
+  var n=Object.keys(KW.words).filter(function(id){return KW.words[id].m===KMOD;}).length;
+  $("k-count").textContent=plural(m.topics.length,"topic")+" · "+plural(n,"keyword");
+  $("k-all").textContent=kAllOpen()?"Close all":"Open all";
+  $("k-map").innerHTML=m.topics.map(function(t,i){
+    var c=0, open=!!KOPEN[t.id]; t.parts.forEach(function(p){ p.rows.forEach(function(r){ c+=r.n.length; }); });
+    return '<div class="ktopic" data-topic="'+esc(t.id)+'"><button type="button" class="kt" data-topic="'+esc(t.id)+'" aria-expanded="'+open+'">'+
+      '<span class="mi" aria-hidden="true">'+(i+1)+'</span><span class="mt"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+' · '+plural(c,"keyword")+'</small></span>'+
+      '<span class="chev" aria-hidden="true">›</span></button>'+(open?'<div class="kparts">'+t.parts.map(function(p,k){ return partHTML(t.id+"/"+k,p); }).join("")+'</div>':'')+'</div>'+
+      (i+1<m.topics.length?'<div class="kjoin"><i></i>'+(t.then?'<span>'+esc(t.then)+'</span>':'')+'<i class="a"></i></div>':'');
+  }).join("");
+  $("k-map").querySelectorAll(".kt").forEach(function(b){ b.onclick=function(){
+    var id=b.getAttribute("data-topic"), y=b.getBoundingClientRect().top; KOPEN[id]=!KOPEN[id]; renderKnow();
+    var b2=$("k-map").querySelector('.kt[data-topic="'+id+'"]'); window.scrollBy(0,b2.getBoundingClientRect().top-y); b2.focus({preventScroll:true});
+  }; });
+  $("k-map").querySelectorAll(".kn").forEach(function(b){ b.onclick=function(){ openWord(b.getAttribute("data-kw")); }; });
+  drawEdges();
+}
+function kAllOpen(){ return kMod().topics.every(function(t){return KOPEN[t.id];}); }
+function nodeHTML(id,extra){ return '<button type="button" class="kn" data-kw="'+id+'" data-node="'+id+'"'+(extra||"")+'><span class="knt">'+esc(plain(KW.words[id].n))+'</span></button>'; }
+function partHTML(key,p){
+  return '<div class="kpart" data-part="'+esc(key)+'">'+(p.title?'<div class="kph">'+esc(p.title)+'</div>':'')+'<svg class="kedges" aria-hidden="true"></svg>'+p.rows.map(function(r,ri){
+    var from={}; p.edges.forEach(function(e){ if(e[0]===ri) from[e[1]]=1; });
+    var gap=ri?16+5*Object.keys(from).length:0, n=r.box?1:r.n.length;
+    var cols=r.box?"minmax(0,100%)":n===1?"minmax(0,230px)":"repeat("+n+",minmax(0,"+(n===2?190:170)+"px))";
+    var rel=function(l,j){ return l?'<span class="krel" style="grid-area:1/'+(j+1)+'">'+esc(l)+'</span>':''; };
+    return '<div class="krow" style="margin-top:'+gap+'px;grid-template-columns:'+cols+'">'+
+      (r.box?rel(r.l[0],0)+'<div class="kbox" data-node="'+esc(key+"/"+ri)+'" style="grid-area:2/1"><div class="kbt">'+esc(r.box)+'</div><div class="kbn">'+r.n.map(function(id){return nodeHTML(id);}).join("")+'</div></div>'
+        :r.n.map(function(id,j){ return rel(r.l[j],j)+nodeHTML(id,' style="grid-area:2/'+(j+1)+'"'); }).join(""))+'</div>';
+  }).join("")+'</div>';
+}
+function drawEdges(){   // arrows are measured from the boxes on screen, so they fit any width or font size
+  var m=kMod(); if(!m||!$("s-know").classList.contains("on")) return;
+  $("k-map").querySelectorAll(".kpart").forEach(function(el){
+    var key=el.getAttribute("data-part"), k=key.lastIndexOf("/"), t=m.topics.filter(function(x){return x.id===key.slice(0,k);})[0], p=t.parts[+key.slice(k+1)];
+    var o=el.getBoundingClientRect(), at={}, h='';
+    el.querySelectorAll("[data-node]").forEach(function(x){ at[x.getAttribute("data-node")]=x.getBoundingClientRect(); });
+    var name=function(r,i){ return i<0?key+"/"+r:p.rows[r].n[i]; };
+    p.edges.forEach(function(e){
+      var from=[]; p.edges.forEach(function(x){ if(x[0]===e[0]&&from.indexOf(x[1])<0) from.push(x[1]); });
+      var f=name(e[0]-1,e[1]), g=name(e[0],e[2]), a=at[f], z=at[g];
+      var x1=a.left+a.width/2-o.left, y1=a.bottom-o.top, y2=z.top-o.top-6, k=from.sort(function(u,v){return u-v;}).indexOf(e[1]);
+      var into=p.edges.filter(function(x){return x[0]===e[0]&&x[2]===e[2];});   // several parents: each arrow lands on its own spot, so lines never merge
+      var x2=z.left+z.width/2-o.left+(into.indexOf(e)-(into.length-1)/2)*18;
+      var yb=y1+9+5*(x2>x1?from.length-1-k:k);   // going right, the left parent turns lower; going left, higher: then no arrow runs through another
+      h+='<path class="ke" data-f="'+esc(f)+'" data-t="'+esc(g)+'" marker-end="url(#kah)" d="M'+x1+' '+y1+(Math.abs(x1-x2)<1?'':'V'+yb+'H'+x2)+'V'+y2+'"/>';
+    });
+    el.querySelector(".kedges").innerHTML='<defs><marker id="kah" viewBox="0 0 8 8" refX="1" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L7 4L0 8z" style="fill:var(--ink-3)"/></marker></defs>'+h;
+  });
+}
+function openWord(id){
+  if($("k-sheet").hidden){ KSTACK=[]; try{ history.pushState({s:"kw"},""); }catch(e){} } else if(KCUR&&KCUR!==id) KSTACK.push(KCUR);
+  showWord(id);
+}
+function showWord(id){
+  var w=KW.words[id], m=KW.mods.filter(function(x){return x.id===w.m;})[0], t=m.topics.filter(function(x){return x.id===w.t;})[0];
+  var list=function(el,items,title){ $(el).hidden=!items; $(el).innerHTML=items?'<div class="lbl">'+title+'</div><ul>'+items.map(function(x){return '<li>'+md(x,true)+'</li>';}).join("")+'</ul>':''; };
+  KCUR=id; $("kd-back").hidden=!KSTACK.length;
+  $("kd-chip").textContent=m.label+" · "+t.title; $("kd-name").textContent=plain(w.n); $("kd-what").innerHTML=md(w.w,true);
+  list("kd-pros",w.p,"Pros"); list("kd-cons",w.c,"Cons");
+  $("kd-like").hidden=!w.l; $("kd-like").innerHTML=w.l?'<b>Picture it (don\'t write this in the exam)</b>'+md(w.l,true):'';
+  $("kd-tags").innerHTML=w.r.map(function(r){ var o=KW.words[r];
+    return '<button type="button" data-kw="'+r+'">'+esc(plain(o.n))+(o.m!==w.m?'<small>'+esc(KW.mods.filter(function(x){return x.id===o.m;})[0].label)+'</small>':'')+'</button>'; }).join("");
+  $("kd-tags").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ openWord(b.getAttribute("data-kw")); }; });
+  $("kd-src").innerHTML='Slides: '+esc(w.s)+(w.u?'<br><a class="klink" href="'+esc(w.u)+'" target="_blank" rel="noopener">Read more: '+esc(w.h||"online")+' ›</a>':'');
+  $("k-sheet").hidden=false; $("k-sheet").querySelector(".in").scrollTop=0; $("kd-close").focus({preventScroll:true});
+  say(plain(w.n)+". "+plain(w.w));
+}
+function hideWord(){
+  var id=KCUR; $("k-sheet").hidden=true; KSTACK=[]; KCUR=null;
+  if(kAfter){ var f=kAfter; kAfter=null; f(); return; }
+  var b=id&&document.querySelector('#s-know [data-kw="'+id+'"]'); if(b) b.focus({preventScroll:true});
+}
+function closeWord(){ back("kw",hideWord); }
+function showOnChart(){
+  var id=KCUR, w=KW.words[id];
+  kAfter=function(){
+    KMOD=w.m; KOPEN[w.t]=true; kClear(); renderKnow();
+    var b=$("k-map").querySelector('[data-kw="'+id+'"]'); b.classList.add("hit"); b.scrollIntoView({block:"center"}); b.focus({preventScroll:true});
+  };
+  closeWord();
+}
+function kClear(){ $("k-search").value=""; $("k-hits").hidden=true; $("k-hits").innerHTML=""; $("k-chart").hidden=false; }   // the caller draws the chart
+function kSearch(){
+  var q=$("k-search").value.trim().toLowerCase(), on=!!q, box=$("k-hits");
+  box.hidden=!on; $("k-chart").hidden=on;
+  if(!on){ kClear(); drawEdges(); return; }
+  var parts=q.split(/\s+/), hits=[];
+  Object.keys(KW.words).forEach(function(id,k){
+    var w=KW.words[id], n=plain(w.n).toLowerCase(), all=n+" "+plain([w.w].concat(w.p||[],w.c||[]).join(" ")).toLowerCase();
+    if(!parts.every(function(x){return all.indexOf(x)>=0;})) return;
+    hits.push([n===q?0:n.indexOf(q)===0?1:n.indexOf(q)>=0?2:3,k,id]);
+  });
+  hits.sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; });
+  box.innerHTML=hits.length?hits.slice(0,40).map(function(h){ var w=KW.words[h[2]], m=KW.mods.filter(function(x){return x.id===w.m;})[0], d=plain(w.w);
+    return '<button type="button" class="khit" data-kw="'+h[2]+'"><b>'+esc(plain(w.n))+'</b><span>'+esc(d.length>90?d.slice(0,88).replace(/\s+\S*$/,"")+"…":d)+'</span><small>'+esc(m.label)+'</small></button>'; }).join("")+
+    (hits.length>40?'<p class="foot">Showing 40 of '+hits.length+'. Type more to narrow it down.</p>':''):'<p class="notice">No keyword matches. Try a shorter word.</p>';
+  box.querySelectorAll(".khit").forEach(function(b){ b.onclick=function(){ openWord(b.getAttribute("data-kw")); }; });
+}
+
 /* ---------- settings ---------- */
 function applyTheme(){
   var t=S.settings.theme;
@@ -1380,6 +1610,15 @@ $("btn-reset").onclick=function(){
     var keep=S.settings; S=blank(); S.settings=keep; syncChanged(); save(); syncNow(); closeSheet(); renderHome();
   }
 };
+$("nav-know").onclick=function(){ if(!$("s-know").classList.contains("on")) openKnow(); };
+$("nav-quiz").onclick=function(){ if($("s-know").classList.contains("on")) back("know",goHome); };
+$("k-search").addEventListener("input",kSearch);
+$("k-all").onclick=function(){ var all=kAllOpen(); kMod().topics.forEach(function(t){ KOPEN[t.id]=!all; }); renderKnow(); };
+$("kd-close").onclick=closeWord;
+$("kd-back").onclick=function(){ if(KSTACK.length) showWord(KSTACK.pop()); };
+$("kd-show").onclick=showOnChart;
+$("k-sheet").addEventListener("click",function(e){ if(e.target===this) closeWord(); });
+window.addEventListener("resize",drawEdges);
 $("sync-go").onclick=syncConnect;
 $("sync-off").onclick=syncOff;
 $("sync-hand").onclick=syncByHand;
@@ -1387,8 +1626,13 @@ window.addEventListener("online",function(){ syncNow(); });
 document.addEventListener("visibilitychange",function(){ if(!document.hidden) syncNow(); });   // catches up when the app comes back
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape" && !$("sheet").hidden) closeSheet();
+  else if(e.key==="Escape" && !$("k-sheet").hidden) closeWord();
 });
-window.addEventListener("popstate",function(){ if($("s-quiz").classList.contains("on")) leaveRound(); });
+window.addEventListener("popstate",function(){
+  if(!$("k-sheet").hidden) hideWord();                                  // Back closes the keyword first, then the page
+  else if($("s-know").classList.contains("on")) goHome();
+  else if($("s-quiz").classList.contains("on")) leaveRound();
+});
 window.addEventListener("resize",markOverflow);
 if(window.matchMedia){ try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme); }catch(e){} }
 $("ver").textContent="Version "+VERSION+" · "+DATA.papers.filter(function(p){return p.kind!=="set";}).map(function(p){return p.questions.length;}).join(" + ")+" questions";
