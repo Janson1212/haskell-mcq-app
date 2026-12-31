@@ -191,6 +191,7 @@ Questions with no `check` are listed in SOURCES.md as read-checked.
 ## 4. How the app works (`src/template.html`)
 
 - **Screens:** home (paper switch, stats, mode buttons), question, end, settings sheet.
+- **Progress bars on home (2026-12-31):** every bar has two fills on one track: `.s` seen (bright, `--pb-seen`) and `.m` mastered or known (dark, `--pb-mast`), drawn on top. Top to bottom: `#ov` all courses, a mini bar inside each course tab, then `#pb` for the chosen paper, directly under the paper tabs and above the title. It must stay above `#set-box`: the My-weeks picker is up to 1,100 px tall and used to push the old bar off the screen. A course's total (`courseIds()`) is every question and card of its papers except My weeks, mocks included. On a mock, `#pb` shows the best score as a single dark fill. The swatch class is `.pbsw`, because `.sw` is the Settings switch. `tools/progress-test.js` checks positions, widths and colours.
 - **Modes:** Mixed (weighted: unseen, recently missed, and the `WEAK` set come first), Topic 1, Topic 2, Missed only.
   - A question leaves the missed list after **2 correct in a row**.
   - Rounds have 10 questions.
@@ -273,6 +274,7 @@ Playwright and Chromium are preinstalled in the cloud container (`require('playw
 ```
 cd docs && python3 -m http.server 8765 &     # stop it afterwards
 SHOTS=/some/dir node ../tools/e2e-test.js
+SHOTS=/some/dir node ../tools/progress-test.js   # home progress bars, with seeded progress, light and dark
 OUT=/some/dir  node ../tools/screenshots.js
 node ../tools/offline-404-test.js /copy/of/docs
 ```
