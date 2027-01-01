@@ -1,8 +1,7 @@
 """ECM2426 Security flashcards. C(topic, knowledge card key, front, back).
 
 Each card restates one knowledge card from sec/know.py (handout refs + an opened link).
-Note from that file: the week-4 hashing / signatures / PKI slides were missing, so the
-sec-hash-pki card follows the past papers and standard definitions.
+The week-4 handouts (H07 hashing and signatures, H08 certificates and PKI) arrived on 2027-01-01; their cards are at the end.
 Rewritten 2026-12-19 for clarity: every front says what is asked, every acronym is spelled out
 on its card (cards/clarity.py checks both). Card order per source is unchanged, so ids and
 progress stay attached.
@@ -271,4 +270,40 @@ C("Q4C", "sec-supply-ai-response", "Software supply chain and disclosure: what a
          ("Grey market", "Brokers who buy and resell vulnerabilities."),
          ("Black market", "The market of criminal buyers.")],
   ctx="Supply chain and disclosure term", ask="Which term is this?"),
+# ---------------------------------------------------------------- 2027-01-01: week-4 handouts H07 and H08 (added at the end)
+C("Q2", "sec-integrity", "Integrity comes in three strengths. What does each one prove?",
+  terms=[("Hash", "Detects a change, but anyone can compute it, so it does not prove who created the data."),
+         ("Message authentication code", "A tag made with a shared secret key: integrity and origin for someone who knows the key, but no non-repudiation."),
+         ("Digital signature", "Made with a private key and checked with the public key, so anyone can verify the origin and the signer can't deny it.")],
+  ctx="Strength of integrity", ask="Which one is this?"),
+C("Q2", "sec-integrity", "MAC has two meanings in this course. What are they?",
+  "In access control it is **mandatory access control**: security labels decide. For integrity it is a **message authentication code**: a tag computed with a shared secret key."),
+C("Q2", "sec-integrity", "Why does a message authentication code (MAC) give no non-repudiation?",
+  "Because the key is **shared**: any holder of it could have produced the tag. So it can't prove which of them created the data. A **digital signature** can: only the signer has the private key."),
+C("Q2", "sec-integrity", "What does hybrid encryption encrypt with which key, and why?",
+  "Encrypt the data with a **random symmetric key**, and that small key with the **recipient's public key**. Symmetric encryption is fast for large files; the public key means no key has to be shared in advance."),
+C("Q2", "sec-integrity", "Why do you sign the hash of a message and not the whole message?",
+  "Messages can be long. A **fixed-length digest** is efficient to sign, and it binds the signature to the whole message if the hash function is secure."),
+C("Q2", "sec-pki", "Which four things does a browser check in a website's certificate?",
+  "The **chain** leads to a trusted root, it is valid for the requested **domain name**, it is within its **validity period**, and it has **not been revoked**. A valid certificate does not mean the website is trustworthy."),
+C("Q2", "sec-pki", "What is a certificate revocation list (CRL), and what are the reasons to revoke a certificate?",
+  "A list of revoked certificates, signed by the certificate authority (CA) and checked when a certificate is validated. Reasons: the **key is compromised**, the **CA is compromised**, or the **certification is terminated**."),
+C("Q2", "sec-pki", "Why does a short certificate lifetime keep the certificate revocation list short?",
+  "A revoked certificate can **leave the list once it has expired**. So a short lifetime keeps the list short, and quick to download and check."),
+C("Q2", "sec-pki", "How does a browser verify a certificate chain that has an intermediate certificate authority (CA)?",
+  "It verifies the signatures from the **server certificate** back over the **intermediate CA** to a **trusted root CA**, which the browser or operating system already trusts."),
+C("Q2", "sec-pki", "Which parts does a public key infrastructure (PKI) have, and what does each one do?",
+  terms=[("Certificate authority (CA)", "Issues and signs the certificates."),
+         ("Registration authority (RA)", "Verifies identities for the certificate authority."),
+         ("Certificate revocation list (CRL)", "A signed list of the certificates that are revoked."),
+         ("Public-key certificate", "Binds an owner to a public key for a validity period, signed by the issuer."),
+         ("X.509", "The standard format for public-key certificates."),
+         ("Root CA (certificate authority)", "Already trusted by the browser or operating system; the chain leads back to it.")],
+  ctx="Part of a public key infrastructure", ask="What is this called?"),
+C("Q2", "sec-hashfn", "Which hash functions are fine, and which are broken for collision resistance?",
+  "Fine: **SHA-256** (Secure Hash Algorithm, part of SHA-2) and the newer **SHA-3**. Broken: **MD5** (message-digest algorithm) and **SHA-1**."),
+C("Q2", "sec-hashfn", "Which change does a longitudinal redundancy check (LRC) miss, and why?",
+  "An **even number of bit flips in the same bit position**: the check is an XOR (exclusive or) of all blocks, so they cancel out. It is not cryptographic."),
+C("Q2", "sec-keysearch", "Exhaustive search for a key of k bits: how many seconds does it take, worst case and on average?",
+  "With r keys tested per second: worst case **2^k / r**, average **half of that**, 2^(k−1) / r. Each extra bit doubles it."),
 ]

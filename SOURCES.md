@@ -451,7 +451,7 @@ Written from the 2026/27 slides in `Downloads\software dev` (SDLC ... RMI2), the
 
 # ECM2426 Network and Computer Security (added 2026-12-19)
 
-A recall and calculation drill: the real exam is written (4 × 25 marks, no MCQs). Written from the 2026 handouts in `Downloads\security` (H01-H20, chapters 05-06), the Jan 2023 paper with commentary and the Jan 2024 paper. **The week-4 hashing / signatures / PKI slides are missing from that folder**, so those questions follow the past papers and standard definitions.
+A recall and calculation drill: the real exam is written (4 × 25 marks, no MCQs). Written from the 2026 handouts in `Downloads\security` (H01-H20, chapters 05-06), the Jan 2023 paper with commentary and the Jan 2024 paper. The week-4 handouts (H07 hash functions and signatures, H08 certificates and PKI) arrived on 2027-01-01; see "Week-4 handouts" below. The older hashing, signature and PKI questions (SC2-15, SC2-17 to SC2-20) were written from the past papers and standard definitions, and were re-read against H07 and H08 that day: all agree.
 
 **Machine-checked:** numeric answers (PIN and repeated-attempt probabilities, RBAC compositions, Bell-LaPadula dominance and access, XOR, Vigenère, Feistel, RSA key/encrypt/decrypt/homomorphism, key counts, DAST likelihoods) are computed in Python on every option.
 
@@ -468,7 +468,7 @@ A recall and calculation drill: the real exam is written (4 × 25 marks, no MCQs
 | Classical ciphers and the one-time pad | H04 | https://en.wikipedia.org/wiki/One-time_pad |
 | Feistel, DES, AES and modes | H05 | https://en.wikipedia.org/wiki/Feistel_cipher |
 | RSA | H06 | https://en.wikipedia.org/wiki/RSA_cryptosystem |
-| Hashes, signatures, certificates | Jan 2023/2024 papers (week-4 slides missing) | https://en.wikipedia.org/wiki/Cryptographic_hash_function |
+| Hashes, signatures, certificates | H07 s8, s10-11, s16-17; H08 s5, s10; Jan 2023/2024 papers | https://en.wikipedia.org/wiki/Cryptographic_hash_function |
 | Protocol design and attacks | Ch05 | https://en.wikipedia.org/wiki/Needham%E2%80%93Schroeder_protocol |
 | AnB, Dolev-Yao and OFMC | Ch06 | https://en.wikipedia.org/wiki/Dolev%E2%80%93Yao_model |
 | Software security, SDL and secure design | H13 | https://cwe.mitre.org/about/index.html |
@@ -578,7 +578,7 @@ How the cards were checked:
 3. **Coverage:** every knowledge card of the three MCQ courses has at least one flashcard, and every topic has at least three.
 4. **Read by hand:** a word check cannot see a fact turned round using words the source also uses, so every card was read against its source. That reading caught one card ("a greedy thread keeps the resource"), which was reworded to the slide's meaning.
 
-The Security caveat above applies to the cards too: the hashing, signature and PKI cards follow the past papers, because the week-4 slides are missing.
+The older hashing, signature and PKI cards were written from the past papers; they were re-read against H07 and H08 on 2027-01-01 and agree.
 
 ## Clarity rewrite (2026-12-19, later)
 
@@ -686,14 +686,31 @@ The key under each diagram (which line means which relationship) is not on the s
 
 # Knowledge page keywords (added 2026-12-31)
 
-639 keywords (Databases 229, Software Dev 202, Security 208) in `src/kw/`. Each one shows the slides it comes from and the link of its knowledge card, listed in the sections above.
+652 keywords (Databases 229, Software Dev 202, Security 221) in `src/kw/`. Each one shows the slides it comes from and the link of its knowledge card, listed in the sections above.
 
 **How they were checked:**
-- `python build.py --slides` compares every content word of a keyword's name, meaning, pros and cons with the text of the slides it cites and its knowledge card. All 639 pass, and a fact planted on each one is caught.
-- 151 entries also use words that are not on their slides. Those words were read against the slide one by one and are listed on the entry's `!` line.
+- `python build.py --slides` compares every content word of a keyword's name, meaning, pros and cons with the text of the slides it cites and its knowledge card. All 652 pass, and a fact planted on each one is caught.
+- 154 entries also use words that are not on their slides. Those words were read against the slide one by one and are listed on the entry's `!` line.
 - This is a word check, not a meaning check. The arrow labels, box titles and "Picture it" comparisons are not covered by it; they were checked by reading.
 - Pros and cons are given only where the slides or a knowledge card support them, so many keywords have none.
 
 **Outside source:** *Social engineering* (H03 part 1 s9 is only a video link) was written from [Social engineering (security)](https://en.wikipedia.org/wiki/Social_engineering_(security)) (Wikipedia, opened 2026-12-31).
 
-**Hash functions, salts and certificates** have no slides in the folder (the week 4 slides are missing). They rest on the `sec-hash-pki` knowledge card and H15-16.
+**Hash functions, signatures, certificates and key length** cite H07 and H08 since 2027-01-01.
+
+# Week-4 handouts: hashing, signatures, certificates, key length (added 2027-01-01)
+
+From `2026-ecm2426-handout-07 Hash functions and digital signatures.pdf` and `...-08 Certificates, PKI and practical trust.pdf` in `Downloads\security`.
+
+| Card | Slides | Link (opened 2027-01-01) | Checked |
+|---|---|---|---|
+| sec-hashfn: Hash functions and checksums | H07 s6-10 | https://en.wikipedia.org/wiki/Secure_Hash_Algorithms | The page lists SHA-1 as no longer approved, SHA-2 (SHA-256) and SHA-3. The LRC example is computed |
+| sec-integrity: Hash, MAC or signature; hybrid encryption | H07 s3-5, s14-20 | https://en.wikipedia.org/wiki/Message_authentication_code | The page says MACs do not offer non-repudiation with a shared key, while signatures do. Hybrid encryption: also https://en.wikipedia.org/wiki/Hybrid_cryptosystem |
+| sec-pki: Certificates and PKI in practice | H08 s3-12 | https://en.wikipedia.org/wiki/Public_key_infrastructure | The page describes the roles of the CA and RA. Reasons to revoke: also https://en.wikipedia.org/wiki/Certificate_revocation_list. Short lifetimes: the Jan 2023 official answer |
+| sec-keysearch: Key length and exhaustive key search | H08 s13-15 | https://en.wikipedia.org/wiki/Brute-force_attack | Every time in the card was recomputed from 2^(k-1) / r |
+
+**Questions (13):** machine-checked on every option: SC2-25 (RSA signature), SC2-28 (LRC), SC2-33 (extra key bits), SC2-34 (average search time). Read-checked: SC2-22, SC2-23, SC2-24, SC2-26, SC2-27, SC2-29, SC2-30, SC2-31, SC2-32.
+
+**Flashcards:** 13 new ones, two of them term cards (9 more in the Names deck). **Knowledge page:** 13 new keywords.
+
+Glossary additions: CRL, PKI, RA, LRC, SHA, MD5, and a second full name for MAC (message authentication code, next to mandatory access control).

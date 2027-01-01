@@ -24,7 +24,7 @@ DECKS.update({
     "VC": SD + "VC*", "Events": SD + "Events*", "Design Patterns1": SD + "Design Patterns1*", "Design Patterns2": SD + "Design Patterns2*",
     "Design Patterns3": SD + "Design Patterns3*", "Generics": SD + "Generics*", "Collections": SD + "Collections*",
     "Reflection": SD + "Reflection*", "Sockets": SD + "Sockets*", "RMI": SD + "RMI.pdf", "RMI2": SD + "RMI2.pdf",
-    "H03 part 1": SEC + "-03*part01*", "H03 part 2": SEC + "-03*part02*", "H04": SEC + "-04*", "H05": SEC + "-05*", "H06": SEC + "-06*",
+    "H03 part 1": SEC + "-03*part01*", "H03 part 2": SEC + "-03*part02*", "H04": SEC + "-04*", "H05": SEC + "-05*", "H06": SEC + "-06*", "H07": SEC + "-07*", "H08": SEC + "-08*",
     "H13": SEC + "-13*", "H14": SEC + "-14*", "H15-16": SEC + "-15*", "H17-18": SEC + "-17*", "H19": SEC + "-19*", "H20": SEC + "-20*",
     "Ch05": SEC + "_chapter-05*", "Ch06": SEC + "_chapter-06*"})
 

@@ -312,13 +312,13 @@ IV: a random value used for the first block, where there is no previous cipherte
 ~ nonce
 ! value
 
-# pubkey | Public-key cryptography | Q2 · H06 | keys travel in protocols
+# pubkey | Public-key cryptography | Q2 · H06–08 | keys travel in protocols
 = Why it works
 : oneway
 : trapdoor < oneway : plus a secret
 : asym < trapdoor : makes possible
 : pke < asym : to keep secrets | dsig < asym : to prove origin
-: rsa < pke, dsig : both done by
+: hybrid < pke : for large files | rsa < pke, dsig : both done by
 : homo < rsa : in textbook form is
 = The arithmetic of RSA
 : modar
@@ -327,9 +327,20 @@ IV: a random value used for the first block, where there is no previous cipherte
 = Hash functions
 : hash
 : preim < hash : from the hash | secpre < hash : from an input | collis < hash : any pair
+= From a checksum to a signature
+: lrc
+: sha2 < lrc : one-way instead | md5 < lrc : one-way, but broken
+: msgmac < sha2 : add a shared key
+: signhash < msgmac : a private key instead
 = Whose key is it?
-: cert
+: pki
+: cert < pki : manages
 : ca < cert : signed by a | padlock < cert : shown as a
+: ra < ca : helped by a | chain < ca : trusted through a | bcheck < padlock : after the
+: crl < bcheck : one of them uses a
+= How long must a key be?
+: keyspace
+: keysearch < keyspace : try all of it
 
 @ oneway | One-way function | sec-rsa | H06 s8-12
 Easy to compute, but hard to invert: multiplying two large primes is easy, finding them from the product is hard.
@@ -381,32 +392,100 @@ d is the inverse of e mod φ if e·d mod φ = 1. For example 7⁻¹ mod 40 = 23,
 Finds the GCD by dividing again and again and keeping the remainders. The extended version also gives the modular inverse.
 ! dividing, finds, keeping, remainders
 
-@ hash | Cryptographic hash function | sec-hash-pki
-Turns an input x into a hash h(x). It should have preimage, second-preimage and collision resistance.
-! cryptographic
+@ hash | Cryptographic hash function | sec-hash-pki, sec-hashfn | H07 s6, s8-10, s14
+Turns an input x of any size into a fixed-length hash h(x). It should have preimage, second-preimage and collision resistance.
++ Deterministic and fast
+- Without a key it does not prove who created the data
 
-@ preim | Preimage resistance | sec-hash-pki
+@ preim | Preimage resistance | sec-hash-pki | H07 s8
 Given y, you can't find an x with h(x) = y.
 ~ oneway
 
-@ secpre | Second-preimage resistance | sec-hash-pki
+@ secpre | Second-preimage resistance | sec-hash-pki | H07 s8
 Given x, you can't find another x' with the same hash.
 
-@ collis | Collision resistance | sec-hash-pki
+@ collis | Collision resistance | sec-hash-pki | H07 s8
 You can't find any pair of inputs with equal hashes.
 ~ secpre
 
-@ cert | Certificate | sec-hash-pki
-A certificate authority's signature that binds a public key to an identity, such as a domain name.
+@ cert | Certificate | sec-pki, sec-hash-pki | H08 s4-5, s8
+Binds an owner to a public key for a validity period, signed by a certificate authority. X.509 is the standard format.
+- Does not mean the website is trustworthy
 ~ dsig
 
-@ ca | Certificate authority | sec-hash-pki
+@ ca | Certificate authority | sec-pki, sec-hash-pki | H08 s5-7
 The CA signs certificates, so others can trust that a public key belongs to an identity.
 ! others, trust
 
-@ padlock | HTTPS padlock | sec-hash-pki
+@ padlock | HTTPS padlock | sec-hash-pki, sec-pki | H08 s10, s12
 Tells the user that the key belongs to whoever controls the domain.
 - Says nothing about the site being honest
+
+@ hybrid | Hybrid encryption | sec-integrity | H07 s3
+Encrypt the data with a random symmetric key, and that small key with the recipient's public key.
++ Fast for large files, and no key has to be shared in advance
+~ session, asym
+* A locked chest for the loot, and its key dropped through a hopper only your friend can open.
+
+@ lrc | LRC checksum | sec-hashfn | H07 s7
+Longitudinal redundancy check: a simple checksum that XORs all blocks, bit position by bit position.
+- An even number of flips in the same bit position cancels out
+- Not cryptographic
+
+@ sha2 | SHA-256 and SHA-3 | sec-hashfn | H07 s8
+Two hash functions that are fine for collision resistance. SHA-256 is part of SHA-2; SHA-3 is the newer standard.
+~ hash, collis
+
+@ md5 | MD5 and SHA-1 | sec-hashfn | H07 s8
+Older hash functions that should be treated as broken for collision resistance.
+~ collis, hash
+! older
+
+@ msgmac | Message authentication code | sec-integrity | H07 s5, s15
+A tag computed with a secret key that creator and verifier share; the verifier recomputes it. MAC is a different term here than in access control, where it is mandatory access control.
++ Data integrity, and proof of origin to someone who knows the key
+- No non-repudiation: any holder of the key could have produced the tag
+~ hash, dsig, mac
+* Two friends with the same stamp: each knows a letter came from one of them, but nobody else can tell which.
+! different, proof
+
+@ signhash | Signing the hash | sec-integrity | H07 s16, s18-20
+Sign the hash of the message, s = h(m)^d mod n. The verifier accepts if s^e mod n equals h(m).
++ A fixed-length digest is efficient to sign and binds the signature to the whole message
+~ dsig, hash, rsa
+
+@ pki | Public key infrastructure | sec-pki | H08 s6
+PKI: the system for creating, distributing, using and revoking certificates, so that others can trust a public key.
+~ ca, ra, crl
+! others
+
+@ ra | Registration authority | sec-pki | H08 s6
+Verifies identities for the certificate authority, which then issues and signs the certificate.
+~ pki
+
+@ chain | Certificate chain | sec-pki | H08 s7
+A trusted root CA signs an intermediate CA, which signs the server certificate. The browser verifies the signatures back to the root.
+* The root is a village elder you already know: the elder vouches for a trader, and the trader vouches for the shop.
+
+@ bcheck | Certificate checks | sec-pki | H08 s10
+Four things a browser checks: the chain leads to a trusted root, the domain name matches, it is within the validity period, and it is not revoked.
+~ chain, cert
+! matches, four
+
+@ crl | Certificate revocation list | sec-pki | H08 s9
+A list of revoked certificates, signed by the CA. Reasons: key compromise, CA compromise, or the certification is terminated.
++ A short certificate lifetime keeps it short: expired certificates can leave the list
+~ cert
+* A server's ban list: if every ban ends after 3 months, the list stays short.
+
+@ keyspace | Keyspace | sec-keysearch | H08 s13
+The possible values of a key: a k-bit key has 2^k of them, so one more bit doubles the keyspace.
+~ rsa
+
+@ keysearch | Exhaustive key search | sec-keysearch | H08 s14-15
+Brute force: choose a candidate key, decrypt, check if the result is plausible plaintext, and repeat. Worst case 2^k / r seconds, on average half of that, with r keys tested per second.
+- A cipher is good if no shortcut is significantly better than this
+* Trying every lever combination on a door: each extra lever doubles the work.
 
 # proto | Security protocols | Q3 · Ch05 | a tool can search for attacks
 = Building blocks

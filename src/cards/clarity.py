@@ -49,9 +49,16 @@ GLOSS = {
     # added 2026-12-29 with the term cards
     "SDLC": "Software Development Lifecycle", "JVM": "Java Virtual Machine", "AP": "available partition-tolerant",
     "PA": "permission assignment", "IP": "internet protocol", "UA": "user assignment", "RH": "role hierarchy",
+    # added 2027-01-01 with the week-4 Security handouts (H07, H08)
+    "CRL": "certificate revocation list", "PKI": "public key infrastructure", "RA": "registration authority",
+    "LRC": "longitudinal redundancy check", "SHA": "Secure Hash Algorithm", "MD5": "message-digest algorithm",
     # Haskell
     "GHC": "Glasgow Haskell Compiler",
 }
+
+# A second full name for the same letters. A card passes if it spells out either one (2027-01-01: in ECM2426, MAC is
+# mandatory access control in Q1 and message authentication code in Q2).
+ALSO = {"MAC": "message authentication code"}
 
 PLAIN = set("""
 SQL SELECT FROM WHERE GROUP BY HAVING ORDER DISTINCT ASC DESC INSERT UPDATE DELETE CREATE ALTER DROP GRANT REVOKE
@@ -89,8 +96,8 @@ def acronyms(s):
     return out
 
 
-def expansion_words(acr):
-    return {w.lower() for w in _words(GLOSS[acr]) if len(w) >= 3}
+def expansion_words(name):
+    return {w.lower() for w in _words(name) if len(w) >= 3}
 
 
 def visible(card):
@@ -124,7 +131,7 @@ def problems(card):
             continue
         if a not in GLOSS:
             out.append(f"{a}: unknown capitalised term (add it to GLOSS with its full name, or to PLAIN)")
-        elif not expansion_words(a) <= text:
+        elif not any(expansion_words(n) <= text for n in (GLOSS[a], ALSO.get(a)) if n):
             out.append(f"{a} is not spelled out on the card ({GLOSS[a]})")
     return out
 

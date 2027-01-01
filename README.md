@@ -16,9 +16,9 @@ A phone quiz for four courses. Switch between them at the top of the home screen
 - **Mock 1** and **Mock 2** (6 questions each): the 2027 Section A format, 4 marks per question (from the class test; not yet confirmed for the exam).
 
 **ECM2426 Network and Computer Security**
-- **Topics** (99 questions): a recall and calculation drill by exam question (Q1, Q2, Q3, and Q4 in three parts). The real exam is written, with no multiple choice.
+- **Topics** (119 questions): a recall and calculation drill by exam question (Q1, Q2, Q3, and Q4 in three parts). The real exam is written, with no multiple choice.
 
-**Cards** (every course, 403 flashcards: Haskell 132, Databases 139, Software Dev 79, Security 53): read the front, flip, then tap **Again** or **Got it**. Cards you miss go to the Again pile until you get them twice in a row. Each card is cut from material the app has already checked, and it shows its slide refs or the question it comes from.
+**Cards** (every course, 500 flashcards: Haskell 132, Databases 171, Software Dev 106, Security 91): read the front, flip, then tap **Again** or **Got it**. Cards you miss go to the Again pile until you get them twice in a row. Each card is cut from material the app has already checked, and it shows its slide refs or the question it comes from.
 
 **My weeks** (every course; "My chapters" for Haskell, "My topics" for Security): tick the weeks you have studied, then choose **Questions**, **Cards** or **Both**. A round uses only those weeks: 10 questions, 20 cards, or 16 shuffled together (8 + 8). Missed only works the same way. Your ticks are remembered, progress is shared with the other tabs, and the mocks are left out.
 
