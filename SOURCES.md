@@ -686,10 +686,10 @@ The key under each diagram (which line means which relationship) is not on the s
 
 # Knowledge page keywords (added 2026-12-31)
 
-652 keywords (Databases 229, Software Dev 202, Security 221) in `src/kw/`. Each one shows the slides it comes from and the link of its knowledge card, listed in the sections above.
+664 keywords (Databases 229, Software Dev 202, Security 233) in `src/kw/`. Each one shows the slides it comes from and the link of its knowledge card, listed in the sections above.
 
 **How they were checked:**
-- `python build.py --slides` compares every content word of a keyword's name, meaning, pros and cons with the text of the slides it cites and its knowledge card. All 652 pass, and a fact planted on each one is caught.
+- `python build.py --slides` compares every content word of a keyword's name, meaning, pros and cons with the text of the slides it cites and its knowledge card. All 652 keywords of 2026-12-31 pass, and a fact planted on each one is caught. The 12 added on 2027-01-01 ("Protocol attacks and fixes by name", below) have not been through it yet.
 - 154 entries also use words that are not on their slides. Those words were read against the slide one by one and are listed on the entry's `!` line.
 - This is a word check, not a meaning check. The arrow labels, box titles and "Picture it" comparisons are not covered by it; they were checked by reading.
 - Pros and cons are given only where the slides or a knowledge card support them, so many keywords have none.
@@ -714,3 +714,20 @@ From `2026-ecm2426-handout-07 Hash functions and digital signatures.pdf` and `..
 **Flashcards:** 13 new ones, two of them term cards (9 more in the Names deck). **Knowledge page:** 13 new keywords.
 
 Glossary additions: CRL, PKI, RA, LRC, SHA, MD5, and a second full name for MAC (message authentication code, next to mandatory access control).
+
+# Protocol attacks and fixes by name (added 2027-01-01)
+
+The Knowledge page's Security topic *Attacks and fixes by name*: 12 new keywords (3 of them in *Formal analysis*), and the matching lines in the knowledge cards sec-protocols and sec-formal. Written in a cloud session **without the lecture PDFs**, so the facts come from questions already in the bank, which were written from the handout, and from Mödersheim's [Protocol Security Verification Tutorial](https://www.imm.dtu.dk/~samo/OFMC-tutorial.pdf) ("the tutorial", opened 2027-01-01). Checked by reading only: **run `python build.py --slides` on the PC, and add slide numbers to these 12 entries.**
+
+| Keyword | From | Handout |
+|---|---|---|
+| Lowe's attack | SC3-03, SC3-04, SC3-15 | Ch05, Ch06 |
+| Needham-Schroeder (NSCK), Denning-Sacco attack, Denning-Sacco fix | SC3-04; the tutorial p13-15 shows the protocol (as NSSK), the attack and Denning and Sacco's own fix with B's nonce | Ch05 |
+| Signed half-keys | SC3-12 | Ch05 |
+| Type tags | SC3-11 | Ch05 |
+| Name or direction marker | SC3-10 | Ch05 |
+| Abadi-Needham principle | SC3-17 | Ch05 |
+| Attack trace | SC3-15, the tutorial p6-12 | Ch06 |
+| secrets, weak_auth, strong_auth | the tutorial p6, p9-12 (OFMC's output) and its description of the three kinds of goal | not checked against a handout |
+
+*Denning-Sacco fix*, *Signed half-keys*, *Type tags* and *Name or direction marker* are this app's short labels for the fixes, not names seen on a slide.

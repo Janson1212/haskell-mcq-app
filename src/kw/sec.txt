@@ -487,17 +487,11 @@ Brute force: choose a candidate key, decrypt, check if the result is plausible p
 - A cipher is good if no shortcut is significantly better than this
 * Trying every lever combination on a door: each extra lever doubles the work.
 
-# proto | Security protocols | Q3 · Ch05 | a tool can search for attacks
+# proto | Security protocols | Q3 · Ch05 | known protocols were broken, then fixed
 = Building blocks
 : secproto
 : session < secproto : sets up a | nonce < secproto : fresh with a | bindname < secproto : says who
-: longterm < session : protected by | keyconf < session : proved by
-= Protocols and their attacks
-: nspk | dh | otway
-: mitm < nspk, dh : attacked by | typeflaw < otway : attacked by
-: lowe < mitm : fixed in NSPK by
-= More kinds of attack
-: [What the intruder does] replay, masq, reflect, oracle, binding
+: longterm < session : protected by | keyconf < session : proved by | abadi < bindname : as a rule
 
 @ secproto | Security protocol | sec-protocols | Ch05 s8-12
 Rules for exchanging messages that use cryptography to reach security goals, such as authentication or key establishment.
@@ -525,11 +519,62 @@ Put who is talking to whom inside the encryption, so an intruder can't change it
 Each side can verify that the other has in fact received the key.
 ! side
 
+@ abadi | Abadi-Needham principle | sec-protocols
+Every message should say what it means: name the principals if they matter.
+~ lowe, binding
+
+# attacks | Attacks and fixes by name | Q3 · Ch05–06 | a tool can search for attacks
+= Needham-Schroeder: two protocols
+: nspk | nsck
+: loweatk < nspk : attacked by | dsacco < nsck : attacked by
+: lowe < loweatk : fixed by | dsfix < dsacco : fixed by
+= Diffie-Hellman and Otway-Rees
+: dh | otway
+: mitm < dh : attacked by | typeflaw < otway : attacked by
+: signdh < mitm : fixed by | typetag < typeflaw : fixed by
+= Answering your own challenge
+: reflect
+: dirfix < reflect : fixed by
+= More kinds of attack
+: [What the intruder does] replay, masq, oracle, binding
+
 @ nspk | Needham-Schroeder (NSPK) | sec-protocols | Ch05 s5-6
 The Needham-Schroeder Public Key protocol (1978): Alice and Bob exchange nonces under each other's public keys, to authenticate each other.
 - Open to Lowe's man-in-the-middle attack
-~ nonce, pke
+~ nonce, pke, nsck
 ! authenticate, open
+
+@ loweatk | Lowe's attack | sec-protocols, sec-formal
+A man-in-the-middle attack on NSPK with two sessions. A starts a run with the intruder, who decrypts A's message with his own key and re-encrypts it for B. B then believes he is talking to A.
+~ mitm, ofmc, bindname
+
+@ nsck | Needham-Schroeder (NSCK) | sec-protocols
+The Needham-Schroeder shared-key protocol, also written NSSK: a server gives A a session key, and a ticket with the same key that A passes on to B in message 3.
+- Nothing in message 3 shows B that the ticket is fresh
+~ session, longterm
+! passes
+
+@ dsacco | Denning-Sacco attack | sec-protocols
+An attack on NSCK: the intruder replays an old ticket in message 3, whose old session key is compromised. B accepts the old key as a new one.
+~ replay, session
+
+@ dsfix | Denning-Sacco fix | sec-protocols
+Put a timestamp, or B's own nonce, inside the ticket. Now B can see whether the ticket is fresh.
+~ nonce
+! now, whether
+
+@ signdh | Signed half-keys | sec-protocols
+Authenticate the Diffie-Hellman half-keys, for example by signing them. The intruder can no longer replace them with his own.
+~ dsig
+! longer
+
+@ typetag | Type tags | sec-protocols
+Mark each field with its type, so a name can't be read as a key.
+
+@ dirfix | Name or direction marker | sec-protocols
+Put the sender's name, or a direction marker, inside the protected message. An agent then recognises its own message when it comes back.
+~ bindname
+! agent, recognises
 
 @ dh | Diffie-Hellman | sec-protocols | Ch05 s42-43
 Key exchange: A sends g^x mod p, B sends g^y mod p, and both compute the same key g^(xy) mod p.
@@ -554,7 +599,7 @@ A field is read as a different type than intended, for example a name taken for 
 
 @ lowe | Lowe's fix | sec-protocols
 Put B's name inside the second message: B → A: {NA, NB, B}pk(A). Now A knows who replied, which stops the attack.
-~ nspk
+~ nspk, bindname
 ! now
 
 @ replay | Replay attack | sec-protocols | Ch05 s25, s41
@@ -579,7 +624,10 @@ A message is used in a different context than originally intended.
 = Checking a protocol by tool
 : formalm
 : anb < formalm : describe it in | intruder < formalm : assume the worst | ofmc < formalm : search with
-: inik < anb : must state | dyclose < intruder : can derive
+: inik < anb : must state | dyclose < intruder : can derive | trace < ofmc : reports an
+= Which goal did the attack break?
+: gsecret | gweak
+: gstrong < gweak : plus no replay
 = Goals in AnB
 : [What the arrow promises] gsecure, gauth, gconf
 = What the intruder can derive
@@ -655,6 +703,23 @@ The Open-source Fixed-point Model Checker: a tool that searches a protocol for a
 - Finding none is not a proof of security
 ~ semi
 ! searches
+
+@ trace | Attack trace | sec-formal
+The list of messages OFMC shows when it finds an attack. In a trace, i is the intruder, and (x502,1) is the honest agent x502 in session 1.
+~ loweatk, intruder, gsecret, gweak, gstrong
+
+@ gsecret | secrets | sec-formal | | https://www.imm.dtu.dk/~samo/OFMC-tutorial.pdf
+OFMC's name for a broken secrecy goal: the intruder learned a message that was secret between other agents.
+~ conf
+
+@ gweak | weak_auth | sec-formal | | https://www.imm.dtu.dk/~samo/OFMC-tutorial.pdf
+OFMC's name for broken weak authentication: B finishes the protocol, but A never started it with B, or they don't agree on the names or the message.
+~ loweatk, authn
+
+@ gstrong | strong_auth | sec-formal | | https://www.imm.dtu.dk/~samo/OFMC-tutorial.pdf
+OFMC's name for broken strong authentication, which also demands that there is no replay. If only this goal breaks, an agent was made to accept the same message more than once: a replay attack.
+~ dsacco, replay
+! breaks
 
 @ halting | Halting problem | sec-formal | Ch06 s9-11
 No program can decide, for every program and input, whether it terminates. It is undecidable.
