@@ -716,11 +716,12 @@ def validate_keywords():
         return
     if not kwslides.available():
         sys.exit("--slides needs PyMuPDF and the lecture PDFs (see src/kw/slides.py)")
-    n, problems, caught = kwslides.check(KEYWORDS, know)
+    n, problems, caught, methods = kwslides.check(KEYWORDS, know)
     if problems:
         sys.exit(f"Knowledge slide check FAILED ({len(problems)} problems):\n  " + "\n  ".join(problems))
     assert caught == n, f"keyword self-test: only {caught} of {n} planted facts were caught"
     print(f"  all {n} keywords use only words from the slides they cite or their knowledge card; self-test: all {caught} planted facts were caught")
+    print(f"  {methods} exam-method entries are not slide text: only the slides they cite were looked up")
 
 
 # ------------------------------------------------------------------ packing

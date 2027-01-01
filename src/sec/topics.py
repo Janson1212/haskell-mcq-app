@@ -10,6 +10,9 @@ Q4 software security (split into design / vulnerabilities / testing and beyond).
 """
 from fractions import Fraction
 
+from sec.codecheck import (BOTH_TOOLS, DYNAMIC, MATCHES, PASSES, RETURNS, SAFE_HTML, SAFE_LINE,
+                           STOPS_AT, VERDICT)
+
 
 def Q(**kw):
     kw.setdefault("check", None)
@@ -79,6 +82,67 @@ def blp_ok(t):
 
 def rsa_val(t):
     return int(strip(t))
+
+
+# ---- the programs of the exam-technique questions (SC4-49 on). Shown as typed, line numbers included, and run by codecheck.py
+REVIEW = "All inputs come from the user, `cur` is a database cursor, and the returned text goes into a web page. Is this program vulnerable?"
+CINEMA = """1  def find_seat(screen: int, film: str):
+2      q = "SELECT seat FROM seats WHERE screen=" + str(screen)
+3      q = q + " AND film='" + film + "'"
+4      row = cur.execute(q).fetchone()
+5      return "Seat found" if row else "No seat\""""
+LOANS = """1  def loans(member: int, note: str):
+2      q = "SELECT COUNT(*) FROM loans WHERE member=" + str(member)
+3      row = cur.execute(q).fetchone()
+4      return "Books on loan: " + str(row[0])"""
+RECIPES = """1  def search(word: str):
+2      cur.execute("SELECT id FROM recipes WHERE title = ?", (word,))
+3      if cur.fetchone() is None:
+4          return "No recipe called " + word
+5      return "Recipe found\""""
+PLAYER = """1  def profile(pid: int):
+2      cur.execute("SELECT bio FROM players WHERE id = ?", (pid,))
+3      row = cur.fetchone()
+4      if row is None:
+5          return "No such player"
+6      return "<p>" + row[0] + "</p>\""""
+TICKET = """1  def check_in(code: str):
+2      cur.execute("SELECT guest FROM tickets WHERE code = ?", (code,))
+3      msg = cur.fetchone()
+4      if msg is None:
+5          msg = "Unknown ticket"
+6      else:
+7          msg = "Ticket accepted"
+8      return msg"""
+NOTE = """1  def save_note(owner: int, note: str):
+2      box = encrypt(note)
+3      cur.execute("INSERT INTO notes VALUES (?, ?)", (owner, box))
+4      return "Saved: " + decrypt(box)"""
+FINGERPRINT = """1  def fingerprint(text: str):
+2      h = hashlib.sha256(text.encode()).hexdigest()
+3      return "Fingerprint: " + h"""
+NEWS = """1  def news(n: int):
+2      if n < 1:
+3          return "Bad number"
+4      cur.execute("SELECT title FROM news WHERE id=" + str(n))
+5      return "Done\""""
+EXPORT = """1  def export(n: int, tag: str):
+2      if n % 256:
+3          cur.execute("SELECT line FROM logs WHERE tag='" + tag + "'")"""
+LEVELS = """1  def unlock(level: int, who: str):
+2      if level == 2 or level == 5:
+3          cur.execute("SELECT door FROM doors WHERE who='" + who + "'")"""
+NICK = """1  def allowed(nick: str):
+2      return re.match(r"^[a-z0-9]+", nick)"""
+LOGIN = """1  def login(name: str, pw: str):
+2      q = "SELECT id FROM staff WHERE name='" + name
+3      q = q + "' AND pw='" + pw + "'"
+4      return cur.execute(q).fetchone()"""
+GREET = """1  def greet(n: int):
+2      out = "nobody"
+3      for i in range(0, n):
+4          out = "Hello"
+5      return out"""
 
 
 SEC_BANK = [
@@ -1146,4 +1210,177 @@ Q(id="SC3-19", topic="Q3", name="Dolev-Yao rule names", tags=["protocols"],
            ("Proj", "Proj takes one part of a pair.")],
   ans=[0], explain="Name the rule at every step of a derivation: Axiom, Composition, Proj, DecSym, DecAsym, OpenSig, Algebra.",
   know=["sec-formal"], src="Ch06 p237"),
+
+# ---------------------------------------------------------------- 2027-01-01: exam techniques for Question 4 code.
+# New programs in the style of the papers, never the papers' own, so the papers stay usable as timed mocks.
+# sec/codecheck.py runs the code shown here and attacks it. Options starting Yes/No are read by claim(): keep their wording.
+Q(id="SC4-49", topic="Q4B", name="verdict: cinema search", tags=["vulns"],
+  code=CINEMA, prompt=REVIEW,
+  options=[("Yes, SQL injection through `film`: line 3 joins it into the query", "Right: `film` is a `str`, so it can carry a quote and more SQL. Line 4 runs it."),
+           ("Yes, SQL injection through `screen`: line 2 joins it into the query", "`screen` is an `int`. `str(screen)` gives only digits and maybe a minus sign."),
+           ("Yes, XSS through `film`: it is shown on the page", "`film` never reaches a `return`. Line 5 returns fixed text."),
+           ("No: both values are only used inside the query", "Inside the query is exactly where a `str` is dangerous.")],
+  ans=[0], explain="Inputs: `screen` is a number, `film` is text. Both are joined with `+`, so the type decides. Example attack for `film`: `' OR 1=1 --`. The last line means: return \"Seat found\" if there is a row, else \"No seat\".",
+  know=["sec-injection"], src="H15-16 s24",
+  check=VERDICT(CINEMA, "CREATE TABLE seats(seat TEXT, screen INT, film TEXT); INSERT INTO seats VALUES ('{TEXT}', 2, 'up');", screen=2, film="up")),
+
+Q(id="SC4-50", topic="Q4B", name="verdict: library loans", tags=["vulns"],
+  code=LOANS, prompt=REVIEW,
+  options=[("No: only a number reaches the query, and only a number reaches the page", "Right: `member` is an `int`, and `COUNT(*)` always gives a number."),
+           ("Yes, SQL injection through `member`: line 2 uses `+`", "A `+` does not prove injection. Check the type: an `int` can't carry SQL."),
+           ("Yes, SQL injection through `note`: it is a `str`", "`note` is never used, so it can't do anything. Say so in your answer."),
+           ("Yes, stored XSS: line 4 returns a value from the database", "The value is a count, so it is a number, not text that someone stored.")],
+  ans=[0], explain="A safe verdict still needs reasons: `note` is unused, `member` is an `int`, and the page gets fixed text plus a number. `fetchone()` gets one row, and `[0]` takes its first value.",
+  know=["sec-injection"], src="H15-16 s24",
+  check=VERDICT(LOANS, "CREATE TABLE loans(member INT, book TEXT); INSERT INTO loans VALUES (2, '{TEXT}');", member=2, note="hi")),
+
+Q(id="SC4-51", topic="Q4B", name="verdict: recipe search", tags=["vulns"],
+  code=RECIPES, prompt=REVIEW,
+  options=[("Yes, XSS through `word`: line 4 puts it on the page as it was typed", "Right: reflected XSS. The user's own text comes straight back in the page."),
+           ("Yes, SQL injection through `word`: it is a `str` in a query", "Line 2 sends it as a bound `?` parameter, so it is only data there."),
+           ("Yes, stored XSS: line 5 returns database text", "Line 5 returns fixed text. Nothing from the database is shown."),
+           ("No: the `?` makes `word` safe", "The `?` protects the SQL only. The page is a second danger spot.")],
+  ans=[0], explain="Check every danger spot, not only the SQL. Example attack: `<script>alert(1)</script>` as the word. Fix: `html.escape(word)`. `is None` means that no row was found.",
+  know=["sec-injection"], src="H15-16 s24-25",
+  check=VERDICT(RECIPES, "CREATE TABLE recipes(id INT, title TEXT); INSERT INTO recipes VALUES (1, 'soup'), (2, '{TEXT}');", word="soup")),
+
+Q(id="SC4-52", topic="Q4B", name="verdict: player profile", tags=["vulns"],
+  code=PLAYER, prompt=REVIEW,
+  options=[("Yes, stored XSS: line 6 puts database text on the page", "Right: a player can save a script as their `bio`, and it runs for everyone who opens the profile."),
+           ("Yes, SQL injection through `pid`: it goes into the query", "`pid` is an `int`, and it is a bound `?` parameter too."),
+           ("Yes, XSS through `pid`: the user controls it", "`pid` is never put on the page."),
+           ("No: the only input is an `int`", "The text in the database came from a user as well.")],
+  ans=[0], explain="The input is harmless, but line 6 returns raw database text. `row[0]` is the first value of the row, here the `bio`. Fix: `html.escape(row[0])`.",
+  know=["sec-injection"], src="H15-16 s25",
+  check=VERDICT(PLAYER, "CREATE TABLE players(id INT, bio TEXT); INSERT INTO players VALUES (2, '{TEXT}');", pid=2)),
+
+Q(id="SC4-53", topic="Q4B", name="verdict: ticket check", tags=["vulns"],
+  code=TICKET, prompt=REVIEW,
+  options=[("No: the query uses `?`, and a later line overwrites `msg` with fixed text", "Right: whichever branch of the `if` runs, `msg` is fixed text when line 8 returns it."),
+           ("Yes, stored XSS: line 3 puts database text in `msg`", "It does, but line 5 or line 7 replaces it before line 8 returns it."),
+           ("Yes, SQL injection through `code`: it is a `str`", "It is a bound `?` parameter, so it is only data."),
+           ("Yes, XSS through `code`: it is returned to the page", "`code` is never returned.")],
+  ans=[0], explain="Follow the variable to the end. Line 3 is dangerous on its own, but the `if` and the `else` both give `msg` a new fixed value.",
+  know=["sec-injection"], src="H15-16 s24-25",
+  check=VERDICT(TICKET, "CREATE TABLE tickets(code TEXT, guest TEXT); INSERT INTO tickets VALUES ('A1', '{TEXT}');", code="A1")),
+
+Q(id="SC4-54", topic="Q4B", name="verdict: encrypted note", tags=["vulns"],
+  code=NOTE, prompt="`decrypt` turns the output of `encrypt` back into the original text. " + REVIEW,
+  options=[("Yes, XSS through `note`: line 4 shows the original text again", "Right: `decrypt(box)` is the user's own text, with any script still in it."),
+           ("Yes, SQL injection through `note`: it ends up in the database", "It is stored with a bound `?` parameter, so it is only data."),
+           ("Yes, SQL injection through `owner`: it ends up in the database", "`owner` is an `int`, and it is a bound `?` parameter too."),
+           ("No: the note is encrypted", "Encryption hides data from people without the key. It does not remove a script.")],
+  ans=[0], explain="Encrypting a value does not make it safe to display. What matters is what line 4 puts on the page. Fix: `html.escape(decrypt(box))`.",
+  know=["sec-injection"], src="H15-16 s25",
+  check=VERDICT(NOTE, "CREATE TABLE notes(owner INT, box TEXT);", owner=2, note="milk")),
+
+Q(id="SC4-55", topic="Q4B", name="verdict: file fingerprint", tags=["vulns"],
+  code=FINGERPRINT, prompt="`.encode()` turns text into bytes, and `.hexdigest()` gives a hash as hex text. `text` comes from the user, and the returned text goes into a web page. Is this program vulnerable?",
+  options=[("No: only a hex hash of `text` reaches the page", "Right: a hex hash uses only 0-9 and a-f, so it can't contain `<script>`."),
+           ("Yes, XSS through `text`: it is a `str` and it is used in the output", "The page gets the hash of `text`, not `text` itself."),
+           ("Yes, SQL injection through `text`: it is a `str`", "There is no SQL in this program, so there is nothing to inject into."),
+           ("Yes, stored XSS: the hash is returned", "Nothing is stored here, and a hex hash is harmless on a page.")],
+  ans=[0], explain="Ask what can actually come out of line 3: fixed text, then 64 characters from 0-9 and a-f. The attacker chooses the input, but can't choose those characters to be HTML.",
+  know=["sec-injection"], src="H15-16 s25",
+  check=VERDICT(FINGERPRINT, "", text="hello")),
+
+Q(id="SC4-56", topic="Q4B", name="type hints", tags=["vulns"],
+  code=NEWS, prompt="Python does not enforce the hint `n: int`. An attacker manages to send the text `1 OR 1=1` as `n`. What happens?",
+  options=[("A TypeError on line 2, before any query runs", "Right: Python can't compare text with a number using `<`."),
+           ("SQL injection: line 4 runs with `1 OR 1=1`", "The program never gets to line 4. It stops on line 2."),
+           ("Python refuses the call, because `n` must be an `int`", "Type hints are not checked when the program runs."),
+           ("Python turns the text into the number 1", "Python does not change text into a number by itself.")],
+  ans=[0], explain="The hint alone protects nothing. Here the comparison `n < 1` happens to stop the program first. Without line 2, the text would reach the query.",
+  know=["sec-injection"], src="H15-16 s24",
+  check=STOPS_AT(NEWS, "CREATE TABLE news(id INT, title TEXT);", n="1 OR 1=1")),
+
+Q(id="SC4-57", topic="Q4C", name="DAST: if n % 256", tags=["sec-testing", "calculation"],
+  code=EXPORT, prompt="A dynamic tool (DAST) sends a uniformly random 32-bit whole number as `n` and an attack string as `tag`. How likely is one test to run line 3?",
+  options=[("`255/256`", "Right: line 3 is skipped only when `n` is a multiple of 256, which is 1 number in 256."),
+           ("`1/256`", "That is the chance of skipping line 3. A remainder of 0 counts as false."),
+           ("`1`", "That is the answer for a static tool. A dynamic tool has to get inside the `if`."),
+           ("`1/2`", "An `if` has two branches, but they are not equally likely here.")],
+  ans=[0], explain="`n % 256` is the remainder after dividing by 256. `if` treats 0 as false and any other number as true. So 255 of the 256 possible remainders get in.",
+  know=["sec-testing"], src="H17-18 s25-27",
+  check=DYNAMIC(EXPORT, "n", range(-1024, 1024), tag="x")),
+
+Q(id="SC4-58", topic="Q4C", name="SAST and DAST together", tags=["sec-testing", "calculation"],
+  code=LEVELS, prompt="`level` is a uniformly random whole number from 0 to 9, and the dynamic tool sends an attack string as `who`. Both tools know that `execute` is a danger spot. How likely is each tool to find the bug in one test?",
+  options=[("Static `1`, dynamic `1/5`", "Right: static assumes the `if` can be true. Dynamic gets in for 2 numbers out of 10."),
+           ("Static `1/5`, dynamic `1/5`", "A static tool never runs the code, so there is no probability to calculate for it."),
+           ("Static `1`, dynamic `1`", "The dynamic tool must really send a 2 or a 5 to get in."),
+           ("Static `1/5`, dynamic `1`", "These are the wrong way round.")],
+  ans=[0], explain="Static (SAST): both branches are assumed possible, so 1. Dynamic (DAST): inputs that get in ÷ all inputs = 2/10 = 1/5. Write the assumptions down too: random `level`, and an attack string is sent.",
+  know=["sec-testing"], src="H17-18 s17-27",
+  check=BOTH_TOOLS(LEVELS, "level", range(10), who="x")),
+
+Q(id="SC4-59", topic="Q4B", name="placeholder or % operator", tags=["vulns"],
+  prompt="This database library uses `%s` as its placeholder. `box` is text typed by the user. Which line is safe?",
+  options=[("`cur.execute(\"SELECT msg FROM mail WHERE box = %s\", (box,))`", "Right: `box` is a second argument, after a comma, so it is sent separately from the query."),
+           ("`cur.execute(\"SELECT msg FROM mail WHERE box = '%s'\" % box)`", "The `%` operator pastes `box` into the text before the database sees it."),
+           ("`cur.execute(\"SELECT msg FROM mail WHERE box = '\" + box + \"'\")`", "This joins the text with `+`, so `box` becomes part of the query."),
+           ("`cur.execute(f\"SELECT msg FROM mail WHERE box = '{box}'\")`", "An f-string also pastes `box` into the query text.")],
+  ans=[0], explain="Look for the comma. Query text, comma, value: safe. One single piece of text built with `+`, `%` or an f-string: vulnerable.",
+  know=["sec-injection"], src="H15-16 s24, s26",
+  check=SAFE_LINE("CREATE TABLE mail(box TEXT, msg TEXT); INSERT INTO mail VALUES ('ann', 'hi');", "box", "ann")),
+
+Q(id="SC4-60", topic="Q4B", name="why ? is secure", tags=["vulns"],
+  code="1  stmt = \"SELECT price FROM menu WHERE dish = ?\"\n2  cur.execute(stmt, (dish,))",
+  prompt="This is the fixed version of a query that used to join `dish` with `+`. Which reason explains why it is now secure?",
+  options=[("The query text is fixed and the value is sent separately, so input is always data, never SQL.", "Right: this is the sentence to write in the exam."),
+           ("The `?` removes quotes and other dangerous characters from `dish`.", "Nothing is removed. A quote simply stays part of the value."),
+           ("The `?` checks that `dish` is a real dish before the query runs.", "No such check happens. An unknown dish just gives no rows."),
+           ("The database now refuses `dish` if it looks like an attack.", "Nothing looks for attacks. The text is compared like any other value.")],
+  ans=[0], explain="`(dish,)` is a group holding one value, which fills the `?`. Even `' OR 1=1 --` is then only a strange dish name that matches nothing.",
+  know=["sec-injection"], src="H15-16 s24, s26"),
+
+Q(id="SC4-61", topic="Q4B", name="XSS fix in code", tags=["vulns"],
+  code="1  def hello(name: str):\n2      return \"<h1>Hi \" + name + \"</h1>\"",
+  prompt="Line 2 is vulnerable to XSS. What should replace `name` on that line?",
+  options=[("`html.escape(name)`", "Right: `<` becomes `&lt;`, so the browser shows the text instead of running it."),
+           ("`name.replace(\"<script>\", \"\")`", "A deny-list. `<img src=x onerror=alert(1)>` still gets through."),
+           ("`str(name)`", "`name` is already text, so this changes nothing."),
+           ("`name.strip()`", "This only removes spaces at the two ends.")],
+  ans=[0], explain="For XSS, encode the output at the place where it goes into the page. For SQL injection, the fix is a `?` parameter instead.",
+  know=["sec-injection"], src="H15-16 s25-26",
+  check=SAFE_HTML("name")),
+
+Q(id="SC4-62", topic="Q4B", name="filter without $", tags=["vulns"],
+  code=NICK, prompt="`re.match` checks whether the start of the text fits the pattern. Which nicknames get past this filter?" + SA,
+  options=[("`bob`", "Right: small letters only, so it fits."),
+           ("`bob<script>alert(1)</script>`", "Right, and that is the bug: it starts with `bob`, and nothing checks the rest."),
+           ("`<script>alert(1)</script>`", "Wrong: the first character, `<`, is not in `a-z` or `0-9`."),
+           ("`Bob`", "Wrong: a capital `B` is not in `a-z`.")],
+  ans=[0, 1], explain="It is an allow-list, the safer kind, but the `$` is missing. `^[a-z0-9]+$` must match from start to end, so the script would be stopped. `+` in a pattern means one or more.",
+  know=["sec-injection"], src="H15-16 s25",
+  check=PASSES(NICK)),
+
+Q(id="SC4-63", topic="Q4B", name="login bypass string", tags=["vulns"],
+  code=LOGIN, prompt="Someone types `zoe` as the name and `' OR 1=1 --` as the password. What does the query do?",
+  options=[("Every row matches: `OR 1=1` is always true, and `--` hides the last quote", "Right: `fetchone()` gets a row, so the login works without a password."),
+           ("No row matches: nobody has the password `' OR 1=1 --`", "That is what a `?` parameter would do. Here the first quote ends the password early."),
+           ("Only some rows match: the ones with an empty password", "`pw=''` alone would do that, but `OR 1=1` adds every other row."),
+           ("The query fails: the last quote is never closed", "`--` turns the rest of the line, including that quote, into a comment.")],
+  ans=[0], explain="The query ends up as `... WHERE name='zoe' AND pw='' OR 1=1 --'`. Read it in three pieces: the quote ends the text, `OR 1=1` is always true, `--` comments out the rest.",
+  know=["sec-injection"], src="H15-16 s24",
+  check=MATCHES(LOGIN, "CREATE TABLE staff(id INT, name TEXT, pw TEXT); INSERT INTO staff VALUES (1, 'amy', 'x'), (2, 'zoe', 'y'), (3, 'tom', '');", name="zoe", pw="' OR 1=1 --")),
+
+Q(id="SC4-64", topic="Q4B", name="a page that answers late", tags=["vulns"],
+  prompt="A search page normally answers at once. With `' UNION SELECT SLEEP(10);--` in the search box it answers 10 seconds late, every time. What does this show?",
+  options=[("SQL injection: the database ran the attacker's `SLEEP(10)`", "Right: this is time-based SQL injection."),
+           ("XSS: the browser ran a script that waits", "`UNION SELECT` is SQL. It runs in the database, not in the browser."),
+           ("Nothing: the page showed no secret data", "The delay is the evidence. It proves that the input was run as SQL."),
+           ("A working filter: the site slowed the attacker down", "The delay matches the 10 in the input, so the input caused it.")],
+  ans=[0], explain="The quote ends the text, `UNION SELECT` adds a second query, `SLEEP(10)` waits 10 seconds, and `--` comments out the rest. Fix: a `?` parameter.",
+  know=["sec-injection"], src="H15-16 s24"),
+
+Q(id="SC4-65", topic="Q4B", name="range(0, n)", tags=["vulns"],
+  code=GREET, prompt="Which calls return `\"nobody\"`?" + SA,
+  options=[("`greet(0)`", "Right: the loop repeats 0 times, so line 4 never runs."),
+           ("`greet(-3)`", "Right: a negative number also means no repeats, and no error."),
+           ("`greet(1)`", "Wrong: the loop runs once, so `out` is overwritten with \"Hello\"."),
+           ("`greet(5)`", "Wrong: it runs 5 times, and the first time already overwrites `out`.")],
+  ans=[0, 1], explain="`for i in range(0, n):` repeats `n` times. When you trace a program, always ask whether a loop can run zero times: then the old value is still there at the `return`.",
+  know=["sec-injection"], src="H15-16 s24",
+  check=RETURNS(GREET, "nobody")),
 ]

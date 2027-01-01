@@ -94,13 +94,18 @@ const plain = s => String(s).replace(/[`*]/g, '').replace(/\\/g, '').replace(/_\
     for (const id of want) {
       const w = KW.words[id];
       const read = () => p.evaluate(() => { const v = i => { const e = document.getElementById(i); return e && !e.hidden ? e : null; }, li = i => { const e = v(i); return e ? [...e.querySelectorAll('li')].map(x => x.textContent.trim()) : []; };
-        return { open: !document.getElementById('k-sheet').hidden, name: v('kd-name').textContent, what: v('kd-what').textContent, pros: li('kd-pros'), cons: li('kd-cons'), like: v('kd-like') ? v('kd-like').textContent : '',
+        return { open: !document.getElementById('k-sheet').hidden, name: v('kd-name').textContent, what: v('kd-what').textContent, steps: li('kd-steps'), rows: v('kd-rows') ? [...v('kd-rows').querySelectorAll('dt,dd')].map(x => x.textContent.trim()) : [], pros: li('kd-pros'), cons: li('kd-cons'), like: v('kd-like') ? v('kd-like').textContent : '',
           tags: [...document.querySelectorAll('#kd-tags button')].map(x => x.dataset.kw), src: v('kd-src').textContent, small: [...document.querySelectorAll('#k-sheet button, #k-sheet a')].filter(x => x.offsetParent && x.getBoundingClientRect().height < 44).length, over: document.querySelector('#k-sheet .in').scrollWidth > 361 }; });
       await p.evaluate(i => document.querySelector(`#k-map [data-kw="${i}"]`).click(), id);
       const d = await read();
       ok(d.open && plain(d.name) === plain(w.n), `${id}: detail shows "${d.name}"`); ok(plain(d.what) === plain(w.w), `${id}: meaning differs`);
       ok(JSON.stringify(d.pros.map(plain)) === JSON.stringify((w.p || []).map(plain)), `${id}: pros differ`); ok(JSON.stringify(d.cons.map(plain)) === JSON.stringify((w.c || []).map(plain)), `${id}: cons differ`);
+      ok(JSON.stringify(d.steps.map(plain)) === JSON.stringify((w.o || []).map(plain)), `${id}: steps differ`); ok(JSON.stringify(d.rows.map(plain)) === JSON.stringify((w.b || []).flat().map(plain)), `${id}: table differs`);
+      ok(/^Exam method/.test(d.src) === !!(w.o || w.b), `${id}: method entries, and only they, say they are not slide text`);
+      if (w.o || w.b) await p.locator('#k-sheet .in').evaluate(e => { e.style.maxHeight = 'none'; }).then(() => p.locator('#k-sheet .in').screenshot({ path: SH + `k8-${id.replace(/\W/g, '-')}.png` })).then(() => p.locator('#k-sheet .in').evaluate(e => { e.style.maxHeight = ''; }));
       ok(d.tags.join() === w.r.join() && d.tags.length > 0, `${id}: tags differ or none`); ok(d.src.includes(w.s), `${id}: no source`); ok(!!w.l === !!d.like, `${id}: analogy`);
+      const cut = await p.evaluate(() => [...document.querySelectorAll('#k-sheet .in code')].filter(c => c.scrollWidth > c.clientWidth + 1 && getComputedStyle(c).display !== 'inline' || c.getBoundingClientRect().right > 360).map(c => c.textContent));
+      ok(!cut.length, `${id}: code is cut off at the edge: ${cut}`);
       ok(!d.small && !d.over, `${id}: small taps or too wide in the detail`);
       nTags += d.tags.length;
       const t = d.tags[0]; await p.evaluate(() => document.querySelector('#kd-tags button').click());
@@ -144,6 +149,7 @@ const plain = s => String(s).replace(/[`*]/g, '').replace(/\\/g, '').replace(/_\
   await p.click('#kd-show'); await p.waitForTimeout(500);
   const at = await p.evaluate(i => { const e = document.querySelector(`#k-map [data-kw="${i}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return [r.top, r.bottom, e.classList.contains('hit')]; }, hits[0]);
   ok(at && at[0] > 50 && at[1] < 690 && at[2], 'Show in the flowchart scrolls to the keyword and marks it: ' + at); await p.screenshot({ path: SH + 'k6-show.png' });
+  await p.fill('#k-search', 'union select'); ok(await p.locator('#k-hits [data-kw="sec.xattack"]').count() === 1, 'search looks inside tables'); await p.fill('#k-search', 'minus sign'); ok(await p.locator('#k-hits [data-kw="sec.xvuln"]').count() === 1, 'search looks inside steps');
   await p.fill('#k-search', 'zzzz'); ok(/No keyword/.test(await p.textContent('#k-hits')), 'empty search says so'); await p.fill('#k-search', ''); ok(await shown('k-map'), 'clearing the search brings the chart back');
 
   // ---- dark theme, readable text

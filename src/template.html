@@ -394,7 +394,7 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
 .kdtop .chip{flex:0 1 auto;line-height:1.3}
 .kdtop .iconbtn:last-child{margin-left:auto}
 #k-sheet h2{overflow-wrap:break-word}
-#k-sheet .in code{background:var(--code-bg);color:var(--code-ink);padding:.06em .3em;border-radius:4px;overflow-wrap:anywhere}
+#k-sheet .in code{background:var(--code-bg);color:var(--code-ink);padding:.06em .3em;border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere}
 .kdlike{margin:0 0 14px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;
   font-size:15px;line-height:1.5}
 .kdlike b{display:block;font-size:13px}
@@ -404,6 +404,11 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
 .kdpc li::before{position:absolute;left:3px;font-weight:700}
 .kdpc.pro{border-color:var(--ok-line);background:var(--ok-bg)} .kdpc.pro .lbl,.kdpc.pro li::before{color:var(--ok)} .kdpc.pro li::before{content:"+"}
 .kdpc.con{border-color:var(--bad-line);background:var(--bad-bg)} .kdpc.con .lbl,.kdpc.con li::before{color:var(--bad)} .kdpc.con li::before{content:"\2212"}
+.kdhow{border:1px solid var(--rule);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.kdhow ol{margin:0;padding:0 0 0 24px}
+.kdhow li{padding:5px 0 5px 2px;font-size:16px;line-height:1.5} .kdhow li::marker{font-weight:700;color:var(--accent)}
+.kdhow dl{margin:0} .kdhow dt{padding-top:9px;font-weight:600;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.kdhow dd{margin:0;padding:2px 0 9px;font-size:16px;line-height:1.45} .kdhow dd+dt{border-top:1px solid var(--rule)}
 .kdtags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .kdtags button{min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--card);color:var(--accent);
   font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;text-align:left}
@@ -568,6 +573,8 @@ button.fcard:disabled{cursor:default;min-height:0;opacity:1}
     </div>
     <h2 id="kd-name"></h2>
     <p class="explain" id="kd-what"></p>
+    <div class="kdhow" id="kd-steps" hidden></div>
+    <div class="kdhow" id="kd-rows" hidden></div>
     <div class="kdpc pro" id="kd-pros" hidden></div>
     <div class="kdpc con" id="kd-cons" hidden></div>
     <p class="kdlike" id="kd-like" hidden></p>
@@ -1451,7 +1458,7 @@ function changeSet(){ save(); BANK=setItems(PAPER); renderHome(); }
 
 /* ---------- Knowledge: a keyword flowchart per module, and one detail sheet per keyword ---------- */
 // DATA.kw = {mods:[{id,label,short,topics:[{id,title,sub,then,parts:[{title,rows:[{n:[ids],l:[labels],box}],edges:[[row,from,to]]}]}]}],
-//            words:{id:{n:name,m:module,t:topic,w:meaning,p:pros,c:cons,r:related ids,s:slides,u:url,h:site,l:picture it}}}
+//            words:{id:{n:name,m:module,t:topic,w:meaning,o:steps,b:[[what you see,what it means]],p:pros,c:cons,r:related ids,s:slides,u:url,h:site,l:picture it}}}
 // An edge [r,i,j] goes from item i of row r-1 to item j of row r; -1 is the row's box. It reads and writes no progress.
 var KW=DATA.kw, KMOD=null, KFROM=null, KOPEN={}, KSTACK=[], KCUR=null, kAfter=null;
 KW.mods.forEach(function(m){ KOPEN[m.topics[0].id]=true; });
@@ -1527,12 +1534,14 @@ function showWord(id){
   var list=function(el,items,title){ $(el).hidden=!items; $(el).innerHTML=items?'<div class="lbl">'+title+'</div><ul>'+items.map(function(x){return '<li>'+md(x,true)+'</li>';}).join("")+'</ul>':''; };
   KCUR=id; $("kd-back").hidden=!KSTACK.length;
   $("kd-chip").textContent=m.label+" · "+t.title; $("kd-name").textContent=plain(w.n); $("kd-what").innerHTML=md(w.w,true);
+  $("kd-steps").hidden=!w.o; $("kd-steps").innerHTML=w.o?'<div class="lbl">Step by step</div><ol>'+w.o.map(function(x){return '<li>'+md(x,true)+'</li>';}).join("")+'</ol>':'';
+  $("kd-rows").hidden=!w.b; $("kd-rows").innerHTML=w.b?'<div class="lbl">What you see, and what it means</div><dl>'+w.b.map(function(x){return '<dt>'+md(x[0],true)+'</dt><dd>'+md(x[1],true)+'</dd>';}).join("")+'</dl>':'';
   list("kd-pros",w.p,"Pros"); list("kd-cons",w.c,"Cons");
   $("kd-like").hidden=!w.l; $("kd-like").innerHTML=w.l?'<b>Picture it (don\'t write this in the exam)</b>'+md(w.l,true):'';
   $("kd-tags").innerHTML=w.r.map(function(r){ var o=KW.words[r];
     return '<button type="button" data-kw="'+r+'">'+esc(plain(o.n))+(o.m!==w.m?'<small>'+esc(KW.mods.filter(function(x){return x.id===o.m;})[0].label)+'</small>':'')+'</button>'; }).join("");
   $("kd-tags").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ openWord(b.getAttribute("data-kw")); }; });
-  $("kd-src").innerHTML='Slides: '+esc(w.s)+(w.u?'<br><a class="klink" href="'+esc(w.u)+'" target="_blank" rel="noopener">Read more: '+esc(w.h||"online")+' ›</a>':'');
+  $("kd-src").innerHTML=(w.o||w.b?'Exam method from past papers, not slide text. Related slides: ':'Slides: ')+esc(w.s)+(w.u?'<br><a class="klink" href="'+esc(w.u)+'" target="_blank" rel="noopener">Read more: '+esc(w.h||"online")+' ›</a>':'');
   $("k-sheet").hidden=false; $("k-sheet").querySelector(".in").scrollTop=0; $("kd-close").focus({preventScroll:true});
   say(plain(w.n)+". "+plain(w.w));
 }
@@ -1557,7 +1566,7 @@ function kSearch(){
   if(!on){ kClear(); drawEdges(); return; }
   var parts=q.split(/\s+/), hits=[];
   Object.keys(KW.words).forEach(function(id,k){
-    var w=KW.words[id], n=plain(w.n).toLowerCase(), all=n+" "+plain([w.w].concat(w.p||[],w.c||[]).join(" ")).toLowerCase();
+    var w=KW.words[id], n=plain(w.n).toLowerCase(), all=n+" "+plain([w.w].concat(w.p||[],w.c||[],w.o||[],(w.b||[]).map(function(x){return x.join(" ");})).join(" ")).toLowerCase();
     if(!parts.every(function(x){return all.indexOf(x)>=0;})) return;
     hits.push([n===q?0:n.indexOf(q)===0?1:n.indexOf(q)>=0?2:3,k,id]);
   });

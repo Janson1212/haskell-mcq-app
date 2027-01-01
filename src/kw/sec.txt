@@ -1104,7 +1104,7 @@ Software Composition Analysis: inventories a project's direct and transitive dep
 @ sbom | SBOM | sec-supply-ai-response | H15-16 s18; H19 s11
 Software Bill of Materials: a list of every component in the software.
 
-# after | AI and disclosure | Q4 · H19–20 |
+# after | AI and disclosure | Q4 · H19–20 | now use it on exam code
 = Developing with AI
 : aidev
 : specdev < aidev : say what you want | agent < aidev : let it act
@@ -1185,3 +1185,69 @@ Buys zero-day exploits and resells them to selected clients, often governments.
 @ caas | Cybercrime as a service | sec-supply-ai-response | H20 s9
 Ready-made exploit tools and infrastructure on subscription, such as Ransomware-as-a-Service.
 - Lowers the technical barrier for cybercrime
+
+# exam | Exam techniques | Q4 · Code questions |
+= Four types of code question
+: [Which type is it?] xvuln, xtool, xfix, xfilter
+= Mistakes that cost marks
+: xtraps
+= Know these on sight
+: xattack | xpython
+
+@ xvuln | Type 1: Is it vulnerable? | sec-injection | H15-16 s23-26
+The most common type: "Is this program vulnerable?" Go through the code in the same order every time.
+> **List the inputs and their types.** An `int` turned into text gives only digits and maybe a minus sign, so it cannot inject. A `str` can. Say which inputs are never used.
+> **Find the danger spots (sinks).** `execute(...)` means SQL injection. `return` into a web page means XSS.
+> **Trace what reaches each SQL query.** A `str` joined with `+` is vulnerable. A bound `?` parameter or an `int` is safe.
+> **Trace what reaches the page.** Raw user text or raw database text is vulnerable (database text = stored XSS). Fixed text, a number or a hex hash is safe.
+> **Write your answer:** verdict, line number, reason, and an example attack if it is vulnerable.
+~ xtraps, xattack, xpython, sqli, xss, sxss, pquery, taint
+
+@ xtool | Type 2: Will a tool find it? | sec-testing | H17-18 s17-27
+"How likely is a tool to find the bug?" First see which kind of tool the question names: the two answers work differently.
+> **Static (SAST): likelihood 1.** It does not run the code and assumes both branches of an `if` can happen. This assumes it knows the source and the sink. Do not calculate a probability.
+> **Dynamic (DAST): count.** It runs the code, so an input must get inside the `if`. Likelihood = inputs that get in ÷ all inputs.
+> **Example for DAST:** `if x % 1024:` is false only for multiples of 1024, so the likelihood is 1023/1024 per test.
+> **State the assumptions:** x is uniformly random, and the tool sends an attack string.
+~ sast, dast, pdetect, xpython
+
+@ xfix | Type 3: Fix it, and why? | sec-injection | H15-16 s24-26
+"Fix it, and why is it now secure?" Give the changed code first, then the reason.
+> **Find the joined query:** `stmt = "select msg from m where id=" + id` and then `cursor.execute(stmt)`.
+> **Change it to a parameter:** `stmt = "select msg from m where id = ?"` and then `cursor.execute(stmt, (id,))`.
+> **Say why:** the query text is fixed and the value is sent separately, so input is always data, never SQL. Escaping or "sanitising" the input is a weaker answer.
+> **If you see** `%s`**:** some libraries use it as the placeholder. Passing the value as a second argument is safe. Formatting it in with the `%` operator is not.
+> **For XSS,** encode the output instead: `html.escape(output)`.
+~ pquery, outenc, sqli, xss
+
+@ xfilter | Type 4: Does the filter work? | sec-injection | H15-16 s5, s10
+"Does this filter work?" Say which kind of filter it is, then try to get an attack past it.
+> **Allow-list:** says what is allowed. This is the safer kind.
+> **Deny-list:** says what is banned. This is weaker, because it misses variants.
+> **Read the pattern:** `^([a-z0-9]*)$` must match the whole string, from `^` (the start) to `$` (the end). Only small letters and digits are allowed, so `<script>` cannot pass.
+~ denydef, xss, xattack
+
+@ xtraps | Type 1 traps | sec-injection | H15-16 s23-26
+Things in the code that push you towards the wrong verdict. Check for each one before you write your answer.
+| A `+` that builds the query | It does not prove SQL injection. Check the type of the value first.
+| A value that is encrypted | Encrypting it does not make it safe to display.
+| A dangerous value in a variable | A later line may overwrite it, so follow the variable to the end.
+| `uid: int` | Python does not enforce type hints. But comparing a string with 0 (`uid < 0`) raises a TypeError, so the program stops before the query runs.
+~ sxss, sqli
+
+@ xattack | Attack strings | sec-injection | H15-16 s24-25
+Three strings to recognise in a question. Name the attack, then say what each piece of the string does.
+| `' OR 1=1 --` | SQL injection, a login bypass, typed as the password. The quote ends the string, `OR 1=1` is always true, and `--` comments out the rest.
+| `' UNION SELECT SLEEP(10);--` | Time-based SQL injection. A vulnerable page answers about 10 seconds late.
+| `-eval("window['pro'%2B'mpt'](8)")-` | XSS. The word "prompt" is split up to get past filters (`%2B` is a `+` in a web address).
+~ sqli, xss
+
+@ xpython | Reading the Python | sec-injection | H15-16 s24-26
+The few pieces of Python you need to read the code in Question 4, where the SQL sits inside Python strings.
+| `def f(uid: int, name: str):` | A function whose inputs are a whole number (`uid`) and some text (`name`).
+| `"abc" + name` | Joins two pieces of text.
+| `str(uid)` | Turns a number into text.
+| `cur.execute(q)` | Runs the SQL in `q`.
+| `res.fetchone()` | Gets one row of the result.
+| `if x % 1024:` | True unless the remainder of x ÷ 1024 is 0.
+| `for i in range(0, uid):` | Repeats `uid` times (no times if `uid` is 0 or less).

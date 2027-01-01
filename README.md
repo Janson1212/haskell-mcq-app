@@ -12,17 +12,17 @@ A phone quiz for four courses. Switch between them at the top of the home screen
 - **Mock 1** and **Mock 2** (20 questions each): written in the 2027 Section A format, 20 MCQs × 2 marks = 40. Some questions have more than one correct answer, and the paper never says which ones. A partly right answer scores 0, as in the exam. You answer the whole paper, then get your mark and a review of every question.
 
 **ECM2414 Software Development**
-- **Weekly** (84 questions): weeks 1-5 and 7-11, with real 2023/2024 exam questions mixed in (keys worked out from the slides). Same feedback and knowledge cards as Databases.
+- **Weekly** (90 questions): weeks 1-5 and 7-11, with real 2023/2024 exam questions mixed in (keys worked out from the slides). Same feedback and knowledge cards as Databases.
 - **Mock 1** and **Mock 2** (6 questions each): the 2027 Section A format, 4 marks per question (from the class test; not yet confirmed for the exam).
 
 **ECM2426 Network and Computer Security**
-- **Topics** (119 questions): a recall and calculation drill by exam question (Q1, Q2, Q3, and Q4 in three parts). The real exam is written, with no multiple choice.
+- **Topics** (136 questions): a recall and calculation drill by exam question (Q1, Q2, Q3, and Q4 in three parts), with 17 short programs and fixes to judge, as in Question 4. The real exam is written, with no multiple choice.
 
 **Cards** (every course, 500 flashcards: Haskell 132, Databases 171, Software Dev 106, Security 91): read the front, flip, then tap **Again** or **Got it**. Cards you miss go to the Again pile until you get them twice in a row. Each card is cut from material the app has already checked, and it shows its slide refs or the question it comes from.
 
 **My weeks** (every course; "My chapters" for Haskell, "My topics" for Security): tick the weeks you have studied, then choose **Questions**, **Cards** or **Both**. A round uses only those weeks: 10 questions, 20 cards, or 16 shuffled together (8 + 8). Missed only works the same way. Your ticks are remembered, progress is shared with the other tabs, and the mocks are left out.
 
-**Knowledge** (bottom bar; Databases, Software Dev and Security): a flowchart of every keyword in the module, topic by topic. Tap a keyword for what it means, its pros and cons if it has any, tags for what it relates to, and its slides. Search looks through all three modules.
+**Knowledge** (bottom bar; Databases, Software Dev and Security): a flowchart of every keyword in the module, topic by topic. Tap a keyword for what it means, its pros and cons if it has any, tags for what it relates to, and its slides. Security ends with **Exam techniques**: a method for each type of Question 4 code question, step by step. Search looks through all three modules.
 
 Rounds of up to ten (practice), twenty (cards) or a full paper (mocks). Works offline and saves your progress on the phone.
 Where every fact comes from: [SOURCES.md](SOURCES.md).
@@ -47,7 +47,7 @@ The app used to be called "COM2413 Ch 7 Types Quiz". An icon installed before th
   - `fixtures.py`: the example tables.
   - `dbcheck.py`: the answer checker.
 - `src/sd/`: the ECM2414 banks (`weekly.py`, `mock.py`, `know.py`) and `javacheck.py` (Java checks).
-- `src/sec/`: the ECM2426 bank (`topics.py`, `know.py`).
+- `src/sec/`: the ECM2426 bank (`topics.py`, `know.py`) and `codecheck.py`, which runs and attacks the programs in the code questions.
 - `src/cards/`: the four flashcard decks (`hs.py`, `db.py`, `sd.py`, `sec.py`) and `check.py`, the word check that keeps each card inside its source.
 - `src/kw/`: the Knowledge page's keywords (`db.txt`, `sd.txt`, `sec.txt`) and their checks.
 - In every bank the correct option is written first. The app shuffles the options.

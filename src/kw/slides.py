@@ -6,6 +6,7 @@ comparison, not course content, so it is left out. A "! word, word" line in the 
 slides but were read against them and say the same thing: each one is a decision someone made, so keep the lists short. The PDFs are not in this repo (course material), so this runs only
 where they are: the folder above the repo's parent, or SLIDES_DIR. Needs PyMuPDF.
 It is a word check, not a meaning check: a fact turned round with the slides' own words would pass.
+Exam-method entries (steps or table rows) are not slide text, so only the slide pages they cite are looked up.
 """
 import glob
 import os
@@ -88,10 +89,17 @@ def unsupported(w, know):
 
 
 def check(mods, know):
-    """Returns (keywords checked, problems, how many planted facts were caught)."""
-    out, n, caught = [], 0, 0
+    """Returns (keywords checked, problems, how many planted facts were caught, exam-method entries whose words were not checked)."""
+    out, n, caught, methods = [], 0, 0, 0
     for _, ws in mods.values():
         for i, w in ws.items():
+            if w["steps"] or w["rows"]:
+                methods += 1
+                try:
+                    pages(w["src"])
+                except AssertionError as e:
+                    out.append(f"{i}: {e}")
+                continue
             n += 1
             try:
                 miss = unsupported(w, know)
@@ -101,4 +109,4 @@ def check(mods, know):
             if miss:
                 out.append(f"{i} [{w['src'] or ','.join(w['know'])}]: not in its source: {', '.join(miss)}")
             caught += "quokka" in unsupported(dict(w, what=w["what"] + " It was first proposed by Quokka."), know)
-    return n, out, caught
+    return n, out, caught, methods

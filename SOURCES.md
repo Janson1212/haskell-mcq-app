@@ -731,3 +731,32 @@ The Knowledge page's Security topic *Attacks and fixes by name*: 12 new keywords
 | secrets, weak_auth, strong_auth | the tutorial p6, p9-12 (OFMC's output) and its description of the three kinds of goal | not checked against a handout |
 
 *Denning-Sacco fix*, *Signed half-keys*, *Type tags* and *Name or direction marker* are this app's short labels for the fixes, not names seen on a slide.
+
+# Exam techniques for Security Question 4 code (added 2027-01-01)
+
+Seven entries in the last Security topic of the Knowledge page, and 17 questions (SC4-49 to SC4-65).
+
+**Where the method comes from:** the ECM2426 past papers and the official 2023 commentary, as summed up by the student. It is exam method, not slide text, and the app says so on each entry. **The 2020, 2024 and 2025 answers behind it are the student's own worked ones: those papers have no official key.** The papers were not open in the session that wrote this section.
+
+**Slides cited as support:** H15-16 s5 and s10 (deny by default, next to allow-lists), s23-26 (injection, XSS, fixes) and H17-18 s17-27 (SAST, DAST). The page numbers are the ones existing keywords already cite for the same facts. The PDFs were not available in that session, so `--slides` has not been run on this section yet. Exam-method entries only have their pages looked up there, not their words.
+
+**The programs are new**, written in the style of the papers. None is a past-paper program.
+
+**Machine-checked on every option (15),** by `src/sec/codecheck.py`, which runs the program shown:
+
+| Questions | Check |
+|---|---|
+| SC4-49 to SC4-55 (vulnerable or not) | Attacked through every input and through stored database text. SQL injection counts only if a query really reads a secret table; XSS only if a tag comes back unchanged |
+| SC4-56 type hints | Called with the text: a TypeError on line 2, and no query run |
+| SC4-57, SC4-58 tool likelihood | Counted by running the program over a smaller range: 2,048 values of `n`, and all 10 values of `level`. Static = 1 is the rule from H17-18, not a count |
+| SC4-59 placeholder or `%` | Each line is run with normal input and with attacks (`%s` is translated to SQLite's `?`) |
+| SC4-61 XSS fix | Each expression is run on three attack tags |
+| SC4-62 filter | Each nickname is run through the filter |
+| SC4-63 login bypass | The query is run, and the rows it matches are counted |
+| SC4-65 `range(0, n)` | Each call is run |
+
+**Checked only by reading (2):** SC4-60 (why `?` is secure) and SC4-64 (the page that answers late). For SC4-64, the same string was also run once on SQLite with a stand-in `SLEEP`: the joined query called it, and the `?` version did not.
+
+**The side claims in the explanations** were run too: the fixed version of each vulnerable program passes the attacks, `^[a-z0-9]+$` stops `bob<script>`, and SC4-56 without line 2 does send `1 OR 1=1` to the database.
+
+**One detail left out of the app:** in Python, `$` also matches just before a newline at the very end, so `^([a-z0-9]*)$` accepts `bob` plus one newline. `<script>` still can't pass. `re.fullmatch` has no such gap.

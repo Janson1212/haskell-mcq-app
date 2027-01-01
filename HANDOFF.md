@@ -3,9 +3,15 @@
 Written 2026-12-16. It was first written for the session that added a second course, and was updated after that course was added.
 It describes what exists and what has been verified. `AGENTS.md` maps its sections to tasks: read the ones your task needs, and all of it before adding a course, a bank or a new kind of paper.
 
+**Update, 2027-01-01: Exam techniques (Security, Question 4 code).** The last Security topic on the Knowledge page (`# exam` in `src/kw/sec.txt`) and 17 questions, SC4-49 to SC4-65.
+- **Two marks in the keyword format:** `>` is a numbered step and `|` is a table row (what you see | what it means). An entry that has them is exam method, not slide text: its sheet says so, and `--slides` only looks up the slides it cites. Don't use them for ordinary keywords, or their words go unchecked.
+- **`src/sec/codecheck.py` runs the program a question shows** (line numbers removed) on SQLite and attacks it. The `Yes, SQL injection through ...` / `Yes, XSS through ...` / `Yes, stored XSS` / `No` at the start of an option is parsed by `claim()`, so keep that wording. Programs need a type on every input, and can use `cur`, `html`, `hashlib`, `re`, `encrypt` and `decrypt` without importing them.
+- **The programs are new on purpose.** Never put a past paper's own program in the bank: the student keeps the papers for timed mocks.
+- **`li code` never wraps** (it scrolls inside its box), which cut code off in the steps while every test passed. The sheet now wraps code, and `knowledge-test.js` fails on code that is cut off.
+
 **Update, 2027-01-01: the week-4 Security handouts arrived** (H07 hashing and signatures, H08 certificates and PKI). Nothing in the Security bank rests on missing slides any more; what was added is in `SOURCES.md`, "Week-4 handouts". **MAC has two full names** in ECM2426 (mandatory access control in Q1, message authentication code in Q2), so `ALSO` in `src/cards/clarity.py` lists second names and a card passes with either one.
 
-**Update, 2026-12-31: the Knowledge page.** A bottom bar on home switches between **Quiz** and **Knowledge**: a flowchart of every keyword for Databases (which the student calls "data structures"), Software Dev and Security (664 keywords, 43 topics). Tapping a keyword opens a sheet with its meaning, pros, cons, "Relates to" tags, slide refs and a link.
+**Update, 2026-12-31: the Knowledge page.** A bottom bar on home switches between **Quiz** and **Knowledge**: a flowchart of every keyword for Databases (which the student calls "data structures"), Software Dev and Security (671 keywords, 44 topics). Tapping a keyword opens a sheet with its meaning, pros, cons, "Relates to" tags, slide refs and a link.
 - **Content:** `src/kw/db.txt`, `sd.txt`, `sec.txt`; the format is explained at the top of `src/kw/__init__.py`. Find one by id: `grep -n '^@ tpl' src/kw/*.txt`. Tags are made from the arrows plus the `~` lines, always both ways. Ids are not tied to any saved progress, so they may change.
 - **Checks on every build:** each keyword is on its chart once, explained and related to something; arrows join neighbouring rows only and never cross; names fit their row.
 - **`python build.py --slides`** (needs PyMuPDF and the PDFs in `Downloads`) checks every word of an entry against the slide pages it cites and its knowledge card. A `!` line lists paraphrases someone has read against the slide. It does **not** check arrow labels, box titles or the `*` "Picture it" lines: read those yourself (one box title claimed an order the slides don't give).
@@ -127,6 +133,7 @@ src/db/weekly_b.py        ECM2419 weeks 7-11 (D7-..D11-)
 src/db/mock.py            MOCK1 (M1-01..20) and MOCK2 (M2-01..20)
 src/db/know.py            KNOW: the "knowledge you need" cards (title, body, slide refs, one opened URL)
 src/db/fixtures.py        Example tables: RA relations, SQL schemas (SHOP, HOTEL_SQL, ...)
+src/sec/codecheck.py      Runs and attacks the programs in the Security code questions (SC4-49 on)
 src/db/dbcheck.py         The checker: SQL on SQLite, RA evaluator, FDs/keys/normal forms, schedules, locking, recovery, BLP, parity
 docs/                     Built app (generated, never edit by hand), plus the icons
 tools/e2e-test.js         Playwright phone test (360x740) of the whole app

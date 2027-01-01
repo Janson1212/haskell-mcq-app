@@ -11,11 +11,15 @@ One text file per module (db.txt, sd.txt, sec.txt). The format, line by line:
 
   @ id | Name | knowledge-card keys | slide refs (instead of the card's own) | link (instead of the card's own)
   The meaning, one paragraph.
+  > a numbered step                 | what you see | what it means        (exam-method entries only: steps, and rows of a table)
   + a pro          - a con          ~ related ids (db.fk for another module)          * an everyday or Minecraft picture
   ! words that are not on the slides, read against them and kept (only the --slides check uses this line)
 
 Arrows only join neighbouring rows and never cross, so a chart stays readable on a phone. A keyword's tags are its
 chart neighbours plus its ~ lines, both ways round, so they are never one-sided.
+
+An entry with > or | lines is exam method, not slide text (2027-01-01, "Exam techniques"): the app says so above its
+slide refs, and --slides checks only that the slides it cites exist, not its words.
 
 Checks (build.py runs them): check() for the structure, and with --slides slides.py, which looks for every content
 word of an entry in the slides it cites plus its knowledge card. That is a word check, not a meaning check.
@@ -52,13 +56,19 @@ def load(mod):
             i, name, know, src, url = [x.strip() for x in (rest + " | " * 4).split("|")[:5]]
             assert full(i) not in words, f"{at}: {i} is defined twice"
             cur = words[full(i)] = dict(name=name, know=[k.strip() for k in know.split(",") if k.strip()], src=src, url=url,
-                                        what="", pros=[], cons=[], rel=[], like="", mine=[], at=at)
+                                        what="", steps=[], rows=[], pros=[], cons=[], rel=[], like="", mine=[], at=at)
         else:
             assert cur is not None, f"{at}: text outside a keyword"
             if line[:2] == "+ ":
                 cur["pros"].append(rest)
             elif line[:2] == "- ":
                 cur["cons"].append(rest)
+            elif line[:2] == "> ":
+                cur["steps"].append(rest)
+            elif line[:2] == "| ":
+                see, bar, means = rest.partition(" | ")
+                assert bar and see.strip() and means.strip(), f"{at}: a table row needs two cells: | what you see | what it means"
+                cur["rows"].append([see.strip(), means.strip()])
             elif line[:2] == "~ ":
                 cur["rel"] += [full(x.strip()) for x in rest.split(",") if x.strip()]
             elif line[:2] == "! ":
@@ -66,7 +76,7 @@ def load(mod):
             elif line[:2] == "* ":
                 cur["like"] = rest
             else:
-                assert not cur["what"], f"{at}: a second paragraph (or a missing + - ~ * ! mark)"
+                assert not cur["what"], f"{at}: a second paragraph (or a missing > | + - ~ * ! mark)"
                 cur["what"] = line
     return topics, words
 
@@ -135,13 +145,15 @@ def check(mods, know):
         out += [f"{i} ({w['at']}): explained but not on the chart" for i, w in words.items() if i not in placed]
         names = {}
         for i, w in words.items():
-            texts = [w["name"], w["what"], w["like"]] + w["pros"] + w["cons"]
+            texts = [w["name"], w["what"], w["like"]] + w["pros"] + w["cons"] + w["steps"] + [c for r in w["rows"] for c in r]
             if len(w["what"].split()) < 6:
                 out.append(f"{i}: the meaning is a fragment")
             if len(w["what"]) > 520:
                 out.append(f"{i}: the meaning is too long for the phone ({len(w['what'])})")
             if len(w["name"]) > 40 or any(len(x) > 150 for x in w["pros"] + w["cons"]):
                 out.append(f"{i}: a name or a pro/con is too long")
+            if any(len(x) > 320 for x in w["steps"]) or any(len(a) > 60 or len(b) > 220 for a, b in w["rows"]):
+                out.append(f"{i}: a step or a table row is too long for the phone")
             if not w["know"] or any(k not in know for k in w["know"]):
                 out.append(f"{i}: unknown knowledge card {w['know']}")
             if w["name"].lower() in names:
@@ -155,6 +167,11 @@ def check(mods, know):
                 if x.count("`") % 2 or "``" in x or bare.count("**") % 2 or "*" in bare.replace("**", "").replace("\\*", ""):
                     out.append(f"{i}: unbalanced ` or * in {x[:50]!r}")
     return out
+
+
+def method(w):
+    """Exam method rather than slide text: an entry with steps or table rows."""
+    return bool(w["steps"] or w["rows"])
 
 
 def tags(mods):
@@ -184,7 +201,7 @@ def tags(mods):
 
 
 def pack(mods, courses, know, site):
-    """The payload: {mods: [{id, label, short, topics}], words: {id: {n, m, t, w, p, c, r, s, u, h, l}}}."""
+    """The payload: {mods: [{id, label, short, topics}], words: {id: {n, m, t, w, o, b, p, c, r, s, u, h, l}}}."""
     rel, words, out = tags(mods), {}, []
     for mod, (topics, ws) in mods.items():
         c = next(c for c in courses if c["id"] == mod)
@@ -194,7 +211,7 @@ def pack(mods, courses, know, site):
             k = know[w["know"][0]]
             e = dict(n=w["name"], m=mod, t=where[i], w=w["what"], r=rel[i],
                      s=w["src"] or "; ".join(dict.fromkeys(know[x]["src"] for x in w["know"])), u=w["url"] or k["url"], h=site(w["url"] or k["url"]))
-            for key, val in (("p", w["pros"]), ("c", w["cons"]), ("l", w["like"])):
+            for key, val in (("o", w["steps"]), ("b", w["rows"]), ("p", w["pros"]), ("c", w["cons"]), ("l", w["like"])):
                 if val:
                     e[key] = val
             words[i] = e
